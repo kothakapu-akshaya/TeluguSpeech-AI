@@ -69,3 +69,23 @@ async def test_one_over_boundary_rejected():
         r = await c.post("/echo", content=b"x" * 101)
     assert r.status_code == 413
     assert r.json()["error_code"] == "TOO_LARGE"
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(("size", "status"), [(100, 200), (101, 413)])
+async def test_chunked_body_is_counted_without_content_length(size, status):
+    app = _app()
+    transport = ASGITransport(app=app)
+
+    async def chunks():
+        yield b"x" * 60
+        yield b"x" * (size - 60)
+
+    async with AsyncClient(transport=transport, base_url="http://t") as client:
+        response = await client.post("/echo", content=chunks())
+
+    assert response.status_code == status
+    if status == 413:
+        assert response.json()["error_code"] == "TOO_LARGE"
+    else:
+        assert response.json()["len"] == size

@@ -8,7 +8,13 @@ inconsistent duration/size limits between the two paths.
 from __future__ import annotations
 
 MAX_UPLOAD_BYTES = 15 * 1024 * 1024
-"""Maximum accepted upload size (bytes)."""
+"""Maximum accepted audio-file size (bytes)."""
+
+MAX_MULTIPART_OVERHEAD_BYTES = 64 * 1024
+"""Bounded allowance for multipart boundaries, part headers, and form fields."""
+
+MAX_REQUEST_BODY_BYTES = MAX_UPLOAD_BYTES + MAX_MULTIPART_OVERHEAD_BYTES
+"""Maximum complete multipart request size (file limit plus bounded overhead)."""
 
 MAX_DURATION_S = 300.0
 """Maximum accepted audio duration (seconds)."""

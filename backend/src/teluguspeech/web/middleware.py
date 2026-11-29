@@ -43,16 +43,17 @@ class BodySizeLimitMiddleware:
                     return {"type": "http.disconnect"}
             return msg
 
+        async def limited_send(message):
+            if not limited:
+                await send(message)
+
         try:
-            await self.app(scope, limited_receive, send)
+            await self.app(scope, limited_receive, limited_send)
         except Exception:  # noqa: BLE001
-            if limited:
-                try:
-                    await self._reject(send, "request body too large")
-                    return
-                except Exception:  # noqa: BLE001
-                    pass
-            raise
+            if not limited:
+                raise
+        if limited:
+            await self._reject(send, "request body too large")
 
     @staticmethod
     async def _reject(send, message: str):

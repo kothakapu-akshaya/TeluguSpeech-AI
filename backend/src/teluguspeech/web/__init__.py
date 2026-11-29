@@ -25,7 +25,7 @@ from teluguspeech.config import ConfigError, RunConfig  # noqa: E402
 from teluguspeech.inference import BaselineASR  # noqa: E402
 from teluguspeech.translation import TranslationService  # noqa: E402
 
-from .config import MAX_DURATION_S, MAX_UPLOAD_BYTES  # noqa: E402
+from .config import MAX_DURATION_S, MAX_REQUEST_BODY_BYTES, MAX_UPLOAD_BYTES  # noqa: E402
 from .formats import ffmpeg_available, soundfile_formats  # noqa: E402
 from .middleware import BodySizeLimitMiddleware  # noqa: E402
 from .routes import build_routes  # noqa: E402
@@ -103,7 +103,7 @@ def create_app() -> Starlette:
         if translation_service is not None:
             await translation_service.shutdown()
 
-    middleware = [Middleware(BodySizeLimitMiddleware, max_bytes=MAX_UPLOAD_BYTES)]
+    middleware = [Middleware(BodySizeLimitMiddleware, max_bytes=MAX_REQUEST_BODY_BYTES)]
     routes = build_routes()
     app = Starlette(routes=routes, lifespan=lifespan, middleware=middleware)
 
@@ -122,4 +122,4 @@ def create_app() -> Starlette:
 
 
 # Re-exported for the shim and tests.
-__all__ = ["create_app", "CONFIG_PATH", "MAX_UPLOAD_BYTES"]
+__all__ = ["create_app", "CONFIG_PATH", "MAX_UPLOAD_BYTES", "MAX_REQUEST_BODY_BYTES"]

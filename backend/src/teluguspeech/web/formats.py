@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
+import contextlib
 import json as _json
 import math
 import shutil
 import subprocess
+from collections.abc import Sequence
 
 from .config import FFPROBE_TIMEOUT_S
 
@@ -21,6 +24,125 @@ def ffprobe_available() -> bool:
     return shutil.which("ffprobe") is not None
 
 
+async def run_bounded_process(
+    args: Sequence[str], timeout_s: float
+) -> tuple[int, bytes, bytes] | None:
+    """Run a bounded subprocess without blocking the async request loop.
+
+    Returns ``None`` on timeout. Cancellation terminates and reaps the child
+    before propagating so callers can safely clean up its temporary files.
+    """
+    process = await asyncio.create_subprocess_exec(
+        *args,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+    )
+    communication = asyncio.create_task(process.communicate())
+    try:
+        stdout, stderr = await asyncio.wait_for(
+            asyncio.shield(communication), timeout=timeout_s
+        )
+    except TimeoutError:
+        await _stop_process(process, communication)
+        return None
+    except asyncio.CancelledError:
+        await _stop_process(process, communication)
+        raise
+    returncode = process.returncode
+    if returncode is None:
+        raise RuntimeError("subprocess communication completed before process exit")
+    return returncode, stdout, stderr
+
+
+async def _stop_process(
+    process: asyncio.subprocess.Process,
+    communication: asyncio.Task[tuple[bytes, bytes]],
+) -> None:
+    if process.returncode is None:
+        with contextlib.suppress(ProcessLookupError):
+            process.terminate()
+        try:
+            await asyncio.wait_for(process.wait(), timeout=1.0)
+        except TimeoutError:
+            with contextlib.suppress(ProcessLookupError):
+                process.kill()
+            await process.wait()
+    await communication
+
+
+async def probe_with_ffprobe_async(path: str) -> bool | None:
+    """Asynchronously check whether FFprobe can parse a local file."""
+    if not ffprobe_available():
+        return None
+    try:
+        result = await run_bounded_process(
+            [
+                "ffprobe", "-v", "error", "-protocol_whitelist", "file",
+                "-show_format", "-of", "json", path,
+            ],
+            15,
+        )
+    except OSError:
+        return None
+    if result is None:
+        return None
+    returncode, stdout, _stderr = result
+    if returncode != 0:
+        return False
+    try:
+        data = _json.loads(stdout.decode("utf-8", "replace") or "{}")
+    except (ValueError, UnicodeDecodeError):
+        return False
+    return bool(data.get("format"))
+
+
+async def probe_duration_s_async(path: str) -> float | None:
+    """Asynchronously return container duration, or None when unreliable."""
+    if not ffprobe_available():
+        return None
+    try:
+        result = await run_bounded_process(
+            [
+                "ffprobe", "-v", "error", "-protocol_whitelist", "file",
+                "-show_entries", "format=duration",
+                "-of", "default=noprint_wrappers=1:nokey=1",
+                path,
+            ],
+            FFPROBE_TIMEOUT_S,
+        )
+    except OSError:
+        return None
+    if result is None:
+        return None
+    returncode, stdout, _stderr = result
+    if returncode != 0:
+        return None
+    try:
+        value = float(stdout.decode("utf-8", "replace").strip())
+    except (ValueError, TypeError):
+        return None
+    if not math.isfinite(value) or value <= 0:
+        return None
+    return value
+
+
+async def probe_with_ffmpeg_async(path: str) -> bool:
+    """Asynchronously perform a bounded decode probe on a local file."""
+    if not ffmpeg_available():
+        return False
+    try:
+        result = await run_bounded_process(
+            [
+                "ffmpeg", "-nostdin", "-v", "error", "-protocol_whitelist", "file",
+                "-i", path, "-f", "null", "-",
+            ],
+            30,
+        )
+    except OSError:
+        return False
+    return result is not None and result[0] == 0
+
+
 def probe_with_ffprobe(path: str) -> bool | None:
     """Metadata-only probe using ffprobe.
 
@@ -31,7 +153,10 @@ def probe_with_ffprobe(path: str) -> bool | None:
         return None
     try:
         r = subprocess.run(
-            ["ffprobe", "-v", "error", "-show_format", "-of", "json", path],
+            [
+                "ffprobe", "-v", "error", "-protocol_whitelist", "file",
+                "-show_format", "-of", "json", path,
+            ],
             capture_output=True, timeout=15,
         )
     except (subprocess.TimeoutExpired, OSError):
@@ -58,6 +183,7 @@ def probe_duration_s(path: str) -> float | None:
         r = subprocess.run(
             [
                 "ffprobe", "-v", "error",
+                "-protocol_whitelist", "file",
                 "-show_entries", "format=duration",
                 "-of", "default=noprint_wrappers=1:nokey=1",
                 path,
@@ -154,7 +280,10 @@ def probe_with_ffmpeg(path: str) -> bool:
         return False
     try:
         r = subprocess.run(
-            ["ffmpeg", "-v", "error", "-i", path, "-f", "null", "-"],
+            [
+                "ffmpeg", "-nostdin", "-v", "error", "-protocol_whitelist", "file",
+                "-i", path, "-f", "null", "-",
+            ],
             stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=30,
         )
         return r.returncode == 0

@@ -2,6 +2,11 @@
 
 from __future__ import annotations
 
+import asyncio
+import sys
+
+import pytest
+
 from teluguspeech.web.formats import (
     classify_upload,
     ogg_codec,
@@ -69,3 +74,68 @@ def test_probe_with_ffprobe_returns_none_when_missing(monkeypatch):
 
     monkeypatch.setattr(formats, "ffprobe_available", lambda: False)
     assert formats.probe_with_ffprobe("/tmp/nope.bin") is None
+
+
+@pytest.mark.anyio
+async def test_async_probes_restrict_input_protocols(monkeypatch):
+    from teluguspeech.web import formats
+
+    commands = []
+
+    async def fake_run(args, timeout_s):
+        commands.append(list(args))
+        if "-show_entries" in args:
+            return 0, b"12.5\n", b""
+        if args[0] == "ffprobe":
+            return 0, b'{"format":{"format_name":"wav"}}', b""
+        return 0, b"", b""
+
+    monkeypatch.setattr(formats, "ffprobe_available", lambda: True)
+    monkeypatch.setattr(formats, "ffmpeg_available", lambda: True)
+    monkeypatch.setattr(formats, "run_bounded_process", fake_run)
+
+    assert await formats.probe_duration_s_async("/tmp/audio.bin") == 12.5
+    assert await formats.probe_with_ffprobe_async("/tmp/audio.bin") is True
+    assert await formats.probe_with_ffmpeg_async("/tmp/audio.bin") is True
+    assert all(
+        command[command.index("-protocol_whitelist") + 1] == "file"
+        for command in commands
+    )
+
+
+@pytest.mark.anyio
+async def test_bounded_process_terminates_after_timeout():
+    from teluguspeech.web.formats import run_bounded_process
+
+    result = await run_bounded_process(
+        [sys.executable, "-c", "import time; time.sleep(5)"], timeout_s=0.05
+    )
+
+    assert result is None
+
+
+@pytest.mark.anyio
+async def test_bounded_process_reaps_child_when_cancelled(monkeypatch):
+    from teluguspeech.web import formats
+
+    spawned = []
+    create_process = asyncio.create_subprocess_exec
+
+    async def capture_process(*args, **kwargs):
+        process = await create_process(*args, **kwargs)
+        spawned.append(process)
+        return process
+
+    monkeypatch.setattr(formats.asyncio, "create_subprocess_exec", capture_process)
+    task = asyncio.create_task(
+        formats.run_bounded_process(
+            [sys.executable, "-c", "import time; time.sleep(5)"], timeout_s=10
+        )
+    )
+    while not spawned:
+        await asyncio.sleep(0.01)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+
+    assert spawned[0].returncode is not None
