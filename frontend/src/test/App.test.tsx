@@ -272,4 +272,60 @@ describe("transcription workflow", () => {
     await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("longer than the 5-minute limit"));
     expect(screen.queryByText("raw prose")).not.toBeInTheDocument();
   });
+
+  it("cancels a transcription and ignores its late response after a new upload", async () => {
+    const pending: Array<{
+      resolve: (value: Response) => void;
+      signal: AbortSignal | undefined;
+    }> = [];
+    vi.mocked(fetch).mockImplementation((url: string | URL | Request, init?: RequestInit) => {
+      if (url === "/api/formats") return Promise.resolve(formatsResponse());
+      if (url === "/api/languages") {
+        return Promise.resolve(new Response(JSON.stringify({
+          schema_version: 1,
+          languages: [],
+          scripts: [],
+          capability_fields: [],
+          pilot_verified_translation_targets: [],
+          translation_runtime: {
+            available: false,
+            available_targets: [],
+            loaded_checkpoint: null,
+            worker_running: false,
+          },
+          translation_service: { available: false },
+          notes: [],
+        }), { status: 200, headers: { "content-type": "application/json" } }));
+      }
+      if (url !== "/transcribe") return Promise.resolve(new Response("{}", { status: 404 }));
+      return new Promise<Response>((resolve) => {
+        pending.push({ resolve, signal: init?.signal ?? undefined });
+      });
+    });
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.upload(screen.getByLabelText("Audio file"), new File(["one"], "one.wav"));
+    await user.click(screen.getByRole("button", { name: "Transcribe audio" }));
+    await user.click(screen.getByRole("button", { name: "Cancel transcription" }));
+    expect(pending[0].signal?.aborted).toBe(true);
+    expect(screen.getByText(
+      "Cancellation requested. Active decoding or inference may finish first.",
+    )).toBeInTheDocument();
+
+    await user.upload(screen.getByLabelText("Audio file"), new File(["two"], "two.wav"));
+    await user.click(screen.getByRole("button", { name: "Transcribe audio" }));
+    await waitFor(() => expect(pending).toHaveLength(2));
+    expect(screen.queryByText(
+      "Cancellation requested. Active decoding or inference may finish first.",
+    )).not.toBeInTheDocument();
+
+    pending[0].resolve(transcribeResponse());
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(screen.getByRole("button", { name: "Cancel transcription" })).toBeInTheDocument();
+    expect(screen.queryByDisplayValue("హలో")).not.toBeInTheDocument();
+
+    pending[1].resolve(transcribeResponse());
+    await waitFor(() => expect(screen.getByDisplayValue("హలో")).toBeInTheDocument());
+  });
 });

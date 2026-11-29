@@ -99,7 +99,13 @@ class TranscriptionService:
             raise ModelUnavailableError("could not submit inference task") from exc
 
         self._live.add(fut)
-        fut.add_done_callback(self._live.discard)
+
+        def _worker_done(future):
+            self._live.discard(future)
+            if not future.cancelled():
+                future.exception()
+
+        fut.add_done_callback(_worker_done)
         if gate is not None:
             # Hold the shared gate until the worker actually finishes, even if
             # the client disconnects and the future is abandoned.

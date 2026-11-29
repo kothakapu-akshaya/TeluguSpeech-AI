@@ -9,6 +9,8 @@ interface Props {
   formats: FormatState;
   loading: boolean;
   onSubmit: (file: File) => void;
+  onCancel: () => void;
+  cancellationRequested?: boolean;
   t: Translate;
 }
 
@@ -27,7 +29,14 @@ function formatNames(extensions: string[]): string {
   return extensions.map((extension) => extension.replace(/^\./, "").toUpperCase()).join(", ");
 }
 
-export function UploadForm({ formats, loading, onSubmit, t }: Props) {
+export function UploadForm({
+  formats,
+  loading,
+  onSubmit,
+  onCancel,
+  cancellationRequested = false,
+  t,
+}: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [clientError, setClientError] = useState<"choose" | "unsupported" | "tooLarge" | null>(null);
@@ -136,10 +145,22 @@ export function UploadForm({ formats, loading, onSubmit, t }: Props) {
           {clientErrorText()}
         </p>
       )}
-      <button type="submit" className="primary transcribe-button" disabled={loading}>
-        {loading && <span className="spinner" aria-hidden="true" />}
-        {loading ? t("transcribing") : t("transcribe")}
-      </button>
+      <div className="upload-actions">
+        <button type="submit" className="primary transcribe-button" disabled={loading}>
+          {loading && <span className="spinner" aria-hidden="true" />}
+          {loading ? t("transcribing") : t("transcribe")}
+        </button>
+        {loading && (
+          <button type="button" className="secondary" onClick={onCancel}>
+            {t("cancelTranscription")}
+          </button>
+        )}
+      </div>
+      {cancellationRequested && (
+        <p className="cancel-requested" role="status">
+          {t("transcriptionCancelRequested")}
+        </p>
+      )}
     </form>
   );
 }

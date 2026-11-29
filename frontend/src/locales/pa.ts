@@ -28,6 +28,8 @@ export const dictionary: TranslationDictionary = {
   fileTooLarge: "This file is over the 15 MB limit.",
   transcribe: "ਲਿਪ੍ਯਂਤਰਣ ਕਰੋ",
   transcribing: "ਲਿਪ੍ਯਂਤਰਣ...",
+  cancelTranscription: "ਲਿਪੀਅੰਤਰ ਰੱਦ ਕਰੋ",
+  transcriptionCancelRequested: "ਰੱਦ ਕਰਨ ਦੀ ਬੇਨਤੀ ਭੇਜੀ ਗਈ ਹੈ। ਚੱਲ ਰਹੀ ਡੀਕੋਡਿੰਗ ਜਾਂ ਇਨਫਰੈਂਸ ਪਹਿਲਾਂ ਪੂਰੀ ਹੋ ਸਕਦੀ ਹੈ।",
   download: "Download .txt",
   loadingStatus: "ਲਿਪ੍ਯਂਤਰਣ ਚੱਲ ਰਿਹਾ ਹੈ। ਇਸ ਵਿੱਚ ਕੁਝ ਸਮਾਂ ਲੱਗ ਸਕਦਾ ਹੈ।",
   successStatus: "ਲਿਪ੍ਯਂਤਰਣ ਪੂਰਾ ਹੋ ਗਿਆ ਹੈ।",

@@ -15,8 +15,10 @@ export function useTranscribe() {
   const [data, setData] = useState<TranscribeSuccess | null>(null);
   const [error, setError] = useState<TranscribeError | null>(null);
   const [requestId, setRequestId] = useState<string | null>(null);
+  const [cancellationRequested, setCancellationRequested] = useState(false);
   const inFlightRef = useRef(false);
   const controllerRef = useRef<AbortController | null>(null);
+  const sequenceRef = useRef(0);
 
   const run = useCallback(async (file: File) => {
     if (inFlightRef.current) return;
@@ -24,44 +26,71 @@ export function useTranscribe() {
     controllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
+    const sequence = ++sequenceRef.current;
 
     setStatus("loading");
     setData(null);
     setError(null);
     setRequestId(null);
+    setCancellationRequested(false);
 
-    const result: TranscribeResult = await transcribe(file, controller.signal);
-    if (controller.signal.aborted) {
-      inFlightRef.current = false;
-      return;
-    }
+    try {
+      const result: TranscribeResult = await transcribe(file, controller.signal);
+      if (sequence !== sequenceRef.current || controller.signal.aborted) return;
 
-    if (result.ok) {
-      setData(result.data);
-      setRequestId(result.data.request_id);
-      setStatus("success");
-    } else {
-      setError({ code: result.code, message: result.message, requestId: result.requestId });
-      setRequestId(result.requestId ?? null);
+      if (result.ok) {
+        setData(result.data);
+        setRequestId(result.data.request_id);
+        setStatus("success");
+      } else {
+        setError({ code: result.code, message: result.message, requestId: result.requestId });
+        setRequestId(result.requestId ?? null);
+        setStatus("error");
+      }
+    } catch (reason) {
+      if (sequence !== sequenceRef.current || controller.signal.aborted) return;
+      const message = reason instanceof Error ? reason.message : String(reason);
+      setError({ code: "NETWORK_ERROR", message });
       setStatus("error");
+    } finally {
+      if (sequence === sequenceRef.current) {
+        inFlightRef.current = false;
+        if (controllerRef.current === controller) controllerRef.current = null;
+      }
     }
-    inFlightRef.current = false;
   }, []);
 
-  const reset = useCallback(() => {
+  const clear = useCallback((cancelled: boolean) => {
+    sequenceRef.current += 1;
     controllerRef.current?.abort();
+    controllerRef.current = null;
     inFlightRef.current = false;
     setStatus("idle");
     setData(null);
     setError(null);
     setRequestId(null);
+    setCancellationRequested(cancelled);
   }, []);
+
+  const cancel = useCallback(() => clear(true), [clear]);
+  const reset = useCallback(() => clear(false), [clear]);
 
   useEffect(() => {
     return () => {
+      sequenceRef.current += 1;
       controllerRef.current?.abort();
     };
   }, []);
 
-  return { status, data, error, requestId, run, reset, loading: status === "loading" };
+  return {
+    status,
+    data,
+    error,
+    requestId,
+    run,
+    cancel,
+    reset,
+    cancellationRequested,
+    loading: status === "loading",
+  };
 }

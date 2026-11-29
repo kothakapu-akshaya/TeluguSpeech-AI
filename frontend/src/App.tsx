@@ -88,7 +88,15 @@ function BrandMark() {
 
 function App() {
   const formats = useFormats();
-  const { status, data, error, run, loading } = useTranscribe();
+  const {
+    status,
+    data,
+    error,
+    run,
+    cancel,
+    cancellationRequested,
+    loading,
+  } = useTranscribe();
   const prefs = useLanguagePreferences();
   const { availableTargets, runtimeAvailable } = useLanguages();
   const translation = useTranslation();
@@ -308,6 +316,11 @@ function App() {
           <UploadForm
             formats={formats}
             loading={loading}
+            cancellationRequested={cancellationRequested}
+            onCancel={() => {
+              cancel();
+              setFeedback(null);
+            }}
             onSubmit={(file) => {
               setFeedback(null);
               void run(file);

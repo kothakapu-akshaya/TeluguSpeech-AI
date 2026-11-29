@@ -26,6 +26,8 @@ export const english = {
   fileTooLarge: "This file is over the 15 MB limit.",
   transcribe: "Transcribe audio",
   transcribing: "Transcribing…",
+  cancelTranscription: "Cancel transcription",
+  transcriptionCancelRequested: "Cancellation requested. Active decoding or inference may finish first.",
   download: "Download .txt",
   loadingStatus: "Transcription in progress. This may take a little while.",
   successStatus: "Transcription complete.",

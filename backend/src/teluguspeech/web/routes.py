@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import uuid
 from pathlib import Path
@@ -127,6 +128,24 @@ def _json_error(code: str, message: str, rid: str, status: int):
     from .errors import error_response
 
     return error_response(code, message, rid, status)
+
+
+async def _transcribe_until_disconnect(request: Request, service, path: str,
+                                       filename: str, request_id: str) -> dict:
+    task = asyncio.create_task(service.transcribe_upload(path, filename, request_id))
+    try:
+        while not task.done():
+            if await request.is_disconnected():
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
+                raise asyncio.CancelledError
+            await asyncio.sleep(0.1)
+        return await task
+    except asyncio.CancelledError:
+        if not task.done():
+            task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+        raise
 
 
 def homepage(request: Request):
@@ -268,7 +287,7 @@ async def _handle_transcribe(request: Request):
         return _json_error("DECODE_FAILED", str(exc), rid, 400)
 
     try:
-        result = await service.transcribe_upload(tmp_path, filename, rid)
+        result = await _transcribe_until_disconnect(request, service, tmp_path, filename, rid)
         result = dict(result)
         result["request_id"] = rid
         return JSONResponse(result)

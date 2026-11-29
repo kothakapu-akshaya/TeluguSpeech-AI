@@ -32,13 +32,21 @@ const fallbackFormats: FormatState = {
   detectionFailed: true,
 };
 
-function renderForm(formats: FormatState, language: Language = "en") {
+function renderForm(
+  formats: FormatState,
+  language: Language = "en",
+  loading = false,
+  onCancel = vi.fn(),
+  cancellationRequested = false,
+) {
   const onSubmit = vi.fn();
   render(
     <UploadForm
       formats={formats}
-      loading={false}
+      loading={loading}
       onSubmit={onSubmit}
+      onCancel={onCancel}
+      cancellationRequested={cancellationRequested}
       t={(key) => translate(language, key)}
     />,
   );
@@ -103,5 +111,16 @@ describe("UploadForm", () => {
   it("shows the supported-format guidance near the upload control", () => {
     renderForm(okFormats);
     expect(screen.getByText(/Supported formats: WAV, MP3, OGG, FLAC, M4A, AAC, OPUS/)).toBeInTheDocument();
+  });
+
+  it("exposes an accessible cancellation action and explains cooperative stopping", async () => {
+    const user = userEvent.setup();
+    const onCancel = vi.fn();
+    renderForm(okFormats, "en", true, onCancel, true);
+    await user.click(screen.getByRole("button", { name: "Cancel transcription" }));
+    expect(onCancel).toHaveBeenCalledOnce();
+    expect(screen.getByText(
+      "Cancellation requested. Active decoding or inference may finish first.",
+    )).toBeInTheDocument();
   });
 });

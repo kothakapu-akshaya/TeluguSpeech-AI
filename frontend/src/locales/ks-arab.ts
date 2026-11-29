@@ -28,6 +28,8 @@ export const dictionary: TranslationDictionary = {
   fileTooLarge: "This file is over the 15 MB limit.",
   transcribe: "ترجمہٕ کرن۔",
   transcribing: "ترجمہٕ چھ کران...",
+  cancelTranscription: "ٹرانسکرپشن منسوخ کریو",
+  transcriptionCancelRequested: "منسوخ کرنچ درخواست دژمت۔ جاری ڈیکوڈنگ یا ماڈل انفرنس پہلے مکمل گٔژھِتھ ہیکہ۔",
   download: "Download .txt",
   loadingStatus: "ترجمہٕ چھ گژھان۔ اتھ منٛز ہیٚکہ کینٛہہ وقت لگتھ۔",
   successStatus: "ترجمہٕ چھ مکمل گومت۔",
