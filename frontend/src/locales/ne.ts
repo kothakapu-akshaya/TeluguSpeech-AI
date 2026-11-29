@@ -81,7 +81,9 @@ export const dictionary: TranslationDictionary = {
   showSource: "स्रोत लिप्यन्तरण देखाउनुहोस्",
   copyTranslated: "अनुवादित लिप्यन्तरण प्रतिलिपि गर्नुहोस्",
   downloadTranslated: "Download translated .txt",
-  translationStale: "अनुवाद पछि स्रोत पाठ परिवर्तन भयो। पुनः अनुवाद गर्नुहोस्।",
+  translationStale: "अनुवादपछि स्रोत पाठ वा लक्ष्य भाषा परिवर्तन भयो। पुनः अनुवाद गर्नुहोस्।",
+  translationInvalidInput: "यो पाठ अनुवादका लागि धेरै लामो वा अमान्य छ। छोट्याएर फेरि प्रयास गर्नुहोस्।",
+  translationFailed: "अनुवाद असफल भयो। कृपया फेरि प्रयास गर्नुहोस्।",
   unavailableTarget: "यो लक्षित भाषा उपलब्ध छैन।",
   identityNote: "मूल पाठ तेलुगुबाट तेलुगुमा देखाइन्छ; यो मोडेल अनुवाद होइन।",
 };

@@ -81,7 +81,9 @@ export const dictionary: TranslationDictionary = {
   showSource: "ਸਰੋਤ ਲਿਪ੍ਯਂਤਰਣ ਦਿਖਾਓ",
   copyTranslated: "ਅਨੁਵਾਦਿਤ ਲਿਪ੍ਯਂਤਰਣ ਦੀ ਨਕਲ ਕਰੋ",
   downloadTranslated: "Download translated .txt",
-  translationStale: "ਅਨੁਵਾਦ ਤੋਂ ਬਾਅਦ ਸਰੋਤ ਪਾਠ ਬਦਲ ਗਿਆ. ਦੁਬਾਰਾ ਅਨੁਵਾਦ ਕਰੋ।",
+  translationStale: "ਅਨੁਵਾਦ ਤੋਂ ਬਾਅਦ ਸਰੋਤ ਪਾਠ ਜਾਂ ਟੀਚਾ ਭਾਸ਼ਾ ਬਦਲ ਗਈ। ਦੁਬਾਰਾ ਅਨੁਵਾਦ ਕਰੋ।",
+  translationInvalidInput: "ਇਹ ਪਾਠ ਬਹੁਤ ਲੰਮਾ ਜਾਂ ਗਲਤ ਹੈ। ਇਸਨੂੰ ਛੋਟਾ ਕਰਕੇ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
+  translationFailed: "ਅਨੁਵਾਦ ਅਸਫਲ ਹੋਇਆ। ਕਿਰਪਾ ਕਰਕੇ ਮੁੜ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
   unavailableTarget: "ਇਹ ਟੀਚਾਗਤ ਭਾਸ਼ਾ ਉਪਲਬਧ ਨਹੀਂ ਹੈ।",
   identityNote: "ਮੂਲ ਪਾਠ ਨੂੰ ਤੇਲਗੂ ਤੋਂ ਤੇਲਗੂ ਵਿੱਚ ਦਿਖਾਇਆ ਜਾਂਦਾ ਹੈ; ਇਹ ਇੱਕ ਮਾਡਲ ਅਨੁਵਾਦ ਨਹੀਂ ਹੈ।",
 };

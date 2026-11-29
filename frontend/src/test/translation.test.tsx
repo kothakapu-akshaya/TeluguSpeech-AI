@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import App from "../App";
+import { translate } from "../i18n";
 
 function formatsResponse() {
   return new Response(JSON.stringify({ soundfile: ["wav"], ffmpeg_available: false }), {
@@ -35,8 +36,8 @@ function languagesResponse(available: boolean, targets: string[]) {
   }), { status: 200, headers: { "content-type": "application/json" } });
 }
 
-function mockFetch(translateImpl?: (url: string) => Promise<Response>) {
-  vi.stubGlobal("fetch", vi.fn((url: string) => {
+function mockFetch(translateImpl?: (url: string, init?: RequestInit) => Promise<Response>) {
+  vi.stubGlobal("fetch", vi.fn((url: string, init?: RequestInit) => {
     if (url === "/api/formats") return Promise.resolve(formatsResponse());
     if (url === "/api/languages") return Promise.resolve(languagesResponse(true, [
       "bn", "en", "hi", "kn", "ml", "mr", "ta", "ur", "as", "brx", "doi", "gu",
@@ -44,8 +45,11 @@ function mockFetch(translateImpl?: (url: string) => Promise<Response>) {
     ]));
     if (url === "/api/translate") {
       return translateImpl
-        ? translateImpl(url)
-        : Promise.resolve(translateResponse("नमस्ते"));
+        ? translateImpl(url, init)
+        : Promise.resolve(translateResponse(
+          "नमस्ते",
+          (JSON.parse(String(init?.body)) as { target_language?: string }).target_language ?? "hi",
+        ));
     }
     return Promise.resolve(transcribeResponse());
   }));
@@ -166,13 +170,71 @@ describe("explicit translation workflow", () => {
     await waitFor(() => expect(screen.getByText("Show translated transcript")).toBeInTheDocument());
     await user.clear(editor());
     await user.type(editor(), "సవరించిన మూలం");
-    expect(screen.getByText("The source text changed after translation. Translate again."))
+    expect(screen.getByText("The source text or target language changed after translation. Translate again."))
       .toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Show original transcript" }));
     expect(editor().value).toBe("నమస్తే");
     await user.click(screen.getByRole("button", { name: "Show normalized transcript" }));
     // Returning to the normalized view restores its preserved user edit.
     expect(editor().value).toBe("సవరించిన మూలం");
+  });
+
+  it("keeps displayed language tied to the result and replaces old translated edits", async () => {
+    let attempt = 0;
+    mockFetch(() => {
+      attempt += 1;
+      return Promise.resolve(
+        attempt === 1
+          ? translateResponse("Hindi result", "hi")
+          : translateResponse("Urdu result", "ur"),
+      );
+    });
+    const user = userEvent.setup();
+    render(<App />);
+    await transcribe(user);
+    await user.click(screen.getByRole("button", { name: "Translate" }));
+    await waitFor(() => expect(screen.getByRole("button", { name: "Show translated transcript" }))
+      .toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: "Show translated transcript" }));
+    expect(editor()).toHaveValue("Hindi result");
+    expect(editor().getAttribute("lang")).toBe("hi-IN");
+    expect(editor().getAttribute("dir")).toBe("ltr");
+
+    await user.clear(editor());
+    await user.type(editor(), "edited Hindi result");
+    await user.selectOptions(screen.getByLabelText("Translate to"), "ur");
+    expect(screen.getByText(
+      "The source text or target language changed after translation. Translate again.",
+    )).toBeInTheDocument();
+    expect(editor().getAttribute("lang")).toBe("hi-IN");
+    expect(editor().getAttribute("dir")).toBe("ltr");
+
+    await user.click(screen.getByRole("button", { name: "Translate" }));
+    await waitFor(() => expect(editor()).toHaveValue("Urdu result"));
+    expect(editor().getAttribute("lang")).toBe("ur-IN");
+    expect(editor().getAttribute("dir")).toBe("rtl");
+
+    await user.click(screen.getByRole("button", { name: "Show source transcript" }));
+    expect(editor()).toHaveValue("నమస్తే");
+    await user.click(screen.getByRole("button", { name: "Show translated transcript" }));
+    expect(editor()).toHaveValue("Urdu result");
+  });
+
+  it("shows localized translation input errors instead of backend prose", async () => {
+    mockFetch(() => Promise.resolve(new Response(JSON.stringify({
+      error_code: "INVALID_TRANSLATION_INPUT",
+      message: "input exceeds the model position limit",
+      request_id: "r-error",
+    }), { status: 400 })));
+    const user = userEvent.setup();
+    render(<App />);
+    await transcribe(user);
+    await user.selectOptions(screen.getByRole("combobox", { name: "Interface language" }), "te");
+    await user.click(screen.getByRole("button", { name: translate("te", "translate") }));
+    const localizedError = translate("te", "translationInvalidInput");
+    await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(localizedError));
+    expect(screen.getByRole("alert")).not.toHaveTextContent("input exceeds the model position limit");
+    expect(screen.getByRole("alert")).toHaveTextContent("r-error");
   });
 
   it("copies and downloads translated text", async () => {

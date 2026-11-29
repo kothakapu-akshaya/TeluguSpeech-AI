@@ -81,7 +81,9 @@ export const dictionary: TranslationDictionary = {
   showSource: "మూల లిప్యంతరీకరణను చూపించు",
   copyTranslated: "అనువాదిత లిప్యంతరీకరణను కాపీ చేయండి",
   downloadTranslated: "అనువాదిత .txt డౌన్‌లోడ్",
-  translationStale: "అనువాదం తర్వాత మూల వచనం మారింది. మళ్లీ అనువదించండి.",
+  translationStale: "అనువాదం తర్వాత మూల వచనం లేదా లక్ష్య భాష మారింది. మళ్లీ అనువదించండి.",
+  translationInvalidInput: "ఈ వచనం చాలా పొడవుగా లేదా చెల్లనిదిగా ఉంది. తగ్గించి మళ్లీ ప్రయత్నించండి.",
+  translationFailed: "అనువాదం విఫలమైంది. మళ్లీ ప్రయత్నించండి.",
   unavailableTarget: "ఈ లక్ష్య భాష అందుబాటులో లేదు.",
   identityNote: "తెలుగు నుంచి తెలుగుకు అసలు వచనం చూపబడుతుంది; ఇది మోడల్ అనువాదం కాదు.",
 };

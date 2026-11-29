@@ -81,7 +81,9 @@ export const dictionary: TranslationDictionary = {
   showSource: "मूल लिप्यन्तरण देखाउ।",
   copyTranslated: "अनुवादित लिप्यन्तरणक प्रतिलिपि बनाउ।",
   downloadTranslated: "Download translated .txt",
-  translationStale: "अनुवादक बाद स्रोत पाठ बदलि गेल। पुनः अनुवाद करू।",
+  translationStale: "अनुवादक बाद स्रोत पाठ वा लक्ष्य भाषा बदलि गेल। फेर अनुवाद करू।",
+  translationInvalidInput: "ई पाठ बहुत पैघ वा अमान्य अछि। एकरा छोट क' फेर प्रयास करू।",
+  translationFailed: "अनुवाद असफल रहल। कृपया फेर प्रयास करू।",
   unavailableTarget: "ई लक्षित भाषा उपलब्ध नहि अछि।",
   identityNote: "तेलुगुसँ तेलुगुमे मूल पाठ देखाओल जाइत अछि; ई कोनो मॉडल अनुवाद नहि अछि।",
 };

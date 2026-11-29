@@ -81,7 +81,9 @@ export const dictionary: TranslationDictionary = {
   showSource: "ಮೂಲ ಲಿಪ್ಯಂತರವನ್ನು ತೋರಿಸಿ",
   copyTranslated: "ಅನುವಾದಿತ ಲಿಪ್ಯಂತರವನ್ನು ನಕಲಿಸಿ",
   downloadTranslated: "Download translated .txt",
-  translationStale: "ಅನುವಾದದ ನಂತರ ಮೂಲ ಪಠ್ಯವು ಬದಲಾಯಿತು. ಮತ್ತೆ ಅನುವಾದಿಸಿ.",
+  translationStale: "ಅನುವಾದದ ನಂತರ ಮೂಲ ಪಠ್ಯ ಅಥವಾ ಗುರಿ ಭಾಷೆ ಬದಲಾಗಿದೆ. ಮತ್ತೆ ಅನುವಾದಿಸಿ.",
+  translationInvalidInput: "ಈ ಪಠ್ಯ ತುಂಬಾ ಉದ್ದವಾಗಿದೆ ಅಥವಾ ಅಮಾನ್ಯವಾಗಿದೆ. ಚಿಕ್ಕದಾಗಿ ಮಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  translationFailed: "ಅನುವಾದ ವಿಫಲವಾಗಿದೆ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
   unavailableTarget: "ಈ ಉದ್ದೇಶಿತ ಭಾಷೆ ಲಭ್ಯವಿಲ್ಲ.",
   identityNote: "ಮೂಲ ಪಠ್ಯವನ್ನು ತೆಲುಗಿನಿಂದ ತೆಲುಗುಗೆ ತೋರಿಸಲಾಗುತ್ತದೆ; ಇದು ಮಾದರಿ ಅನುವಾದವಲ್ಲ.",
 };

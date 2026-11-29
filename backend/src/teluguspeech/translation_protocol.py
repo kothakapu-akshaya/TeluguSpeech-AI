@@ -17,6 +17,17 @@ class ProtocolError(ValueError):
     """A protocol message is missing, malformed, or unexpected."""
 
 
+class TokenLimitExceeded(ProtocolError):
+    """Translation input exceeds the pinned model's source-position limit."""
+
+
+def validate_token_limit(input_tokens: int, max_input_tokens: int) -> None:
+    if input_tokens > max_input_tokens:
+        raise TokenLimitExceeded(
+            "input exceeds model position limit; shorten the text and try again"
+        )
+
+
 @dataclass(frozen=True)
 class ModelSpec:
     key: str
@@ -151,7 +162,8 @@ def error_response(request_id: str, code: str, message: str) -> dict:
 
 
 __all__ = [
-    "ProtocolError", "MODELS", "SUPPORTED_SOURCE", "ENABLED_TARGETS",
+    "ProtocolError", "TokenLimitExceeded", "validate_token_limit",
+    "MODELS", "SUPPORTED_SOURCE", "ENABLED_TARGETS",
     "INDIC_TARGETS", "SOURCE_TAG", "TARGET_TAGS", "new_request_id",
     "encode", "decode", "validate_request", "validate_response",
     "ok_response", "error_response",

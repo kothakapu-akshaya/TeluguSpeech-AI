@@ -81,7 +81,9 @@ export const dictionary: TranslationDictionary = {
   showSource: "સ્રોતનું લિપ્યંતરણ બતાવો",
   copyTranslated: "અનુવાદિત લિપ્યંતરણની નકલ કરો",
   downloadTranslated: "Download translated .txt",
-  translationStale: "અનુવાદ પછી મૂળ લખાણ બદલાઈ ગયું. ફરીથી અનુવાદ કરો.",
+  translationStale: "અનુવાદ પછી મૂળ લખાણ અથવા લક્ષ્ય ભાષા બદલાઈ ગઈ છે. ફરીથી અનુવાદ કરો.",
+  translationInvalidInput: "આ લખાણ ખૂબ લાંબું અથવા અમાન્ય છે. ટૂંકું કરીને ફરી પ્રયાસ કરો.",
+  translationFailed: "અનુવાદ નિષ્ફળ ગયો. કૃપા કરીને ફરી પ્રયાસ કરો.",
   unavailableTarget: "આ લક્ષિત ભાષા ઉપલબ્ધ નથી.",
   identityNote: "મૂળ લખાણને તેલુગુથી તેલુગુમાં દર્શાવવામાં આવે છે; તે કોઈ આદર્શ અનુવાદ નથી.",
 };

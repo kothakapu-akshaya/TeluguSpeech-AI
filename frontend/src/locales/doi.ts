@@ -81,7 +81,9 @@ export const dictionary: TranslationDictionary = {
   showSource: "मूल लिप्यंतरण दस्सो",
   copyTranslated: "अनुवादत लिप्यंतरण दी नकल करो",
   downloadTranslated: "Download translated .txt",
-  translationStale: "अनुवाद दे परैंत्त मूल पाठ बदली गेआ। परतियै अनुवाद करो।",
+  translationStale: "अनुवाद दे परैंत्त मूल पाठ जां लक्ष्य भाशा बदली गेई। परतियै अनुवाद करो।",
+  translationInvalidInput: "एह् पाठ बड़ा लम्मा जां गलत ऐ। इसगी छोटा करियै परतियै कोशश करो।",
+  translationFailed: "अनुवाद असफल रेहा। कृपा करियै परतियै कोशश करो।",
   unavailableTarget: "एह् लक्षत भाशा उपलब्ध नेईं ऐ।",
   identityNote: "मूल पाठ तेलुगु थमां तेलुगु तक्कर दस्सेआ जंदा ऐ; एह् इक माडल अनुवाद नेईं ऐ।",
 };

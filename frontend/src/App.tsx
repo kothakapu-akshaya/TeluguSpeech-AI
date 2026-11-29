@@ -30,6 +30,15 @@ const ERROR_KEYS: Record<string, TranslationKey> = {
   MALFORMED_RESPONSE: "malformedResponse",
 };
 
+const TRANSLATION_ERROR_KEYS: Record<string, TranslationKey> = {
+  INVALID_TRANSLATION_INPUT: "translationInvalidInput",
+  TOO_LARGE: "translationInvalidInput",
+  TRANSLATION_BUSY: "busy",
+  TRANSLATION_UNAVAILABLE: "translationUnavailable",
+  UNSUPPORTED_LANGUAGE: "unavailableTarget",
+  MALFORMED_RESPONSE: "translationFailed",
+};
+
 interface TranscriptState {
   /** Immutable raw ASR hypothesis. Never overwritten by edits or view changes. */
   original: string;
@@ -93,7 +102,7 @@ function App() {
     ? preferredTarget
     : (availableTargets[0]?.id ?? preferredTarget);
   const languageForView =
-    view === "translated" ? targetId : prefs.typingLanguage;
+    view === "translated" ? (translation.data?.target_language ?? targetId) : prefs.typingLanguage;
   const direction = directionFor(languageForView);
   const lang = langAttribute(languageForView);
   const normalizationMessage = data
@@ -109,7 +118,10 @@ function App() {
   const translatedSourceText =
     transcriptState.edits[translatedSourceView] ?? baseForView(transcriptState, translatedSourceView);
   const translationStale = Boolean(
-    translation.data && translation.data.sourceText !== translatedSourceText,
+    translation.data && (
+      translation.data.sourceText !== translatedSourceText
+      || translation.data.target_language !== targetId
+    ),
   );
 
   useEffect(() => {
@@ -140,7 +152,14 @@ function App() {
   useEffect(() => {
     if (translation.data) {
       const text = translation.data.translation;
-      setTranscriptState((state) => state.translated === text ? state : { ...state, translated: text });
+      setTranscriptState((state) => {
+        const edits = { ...state.edits };
+        delete edits.translated;
+        if (state.translated === text && !Object.prototype.hasOwnProperty.call(state.edits, "translated")) {
+          return state;
+        }
+        return { ...state, translated: text, edits };
+      });
     }
   }, [translation.data]);
 
@@ -209,7 +228,7 @@ function App() {
   ) : null;
   const translationError = translation.error ? (
     <>
-      {translation.error.message}
+      {t(TRANSLATION_ERROR_KEYS[translation.error.code] ?? "translationFailed")}
       {translation.error.requestId && <> (<bdi dir="ltr">request {translation.error.requestId}</bdi>)</>}
     </>
   ) : null;

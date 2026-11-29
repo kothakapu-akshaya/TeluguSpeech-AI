@@ -81,7 +81,9 @@ export const dictionary: TranslationDictionary = {
   showSource: "सोर्स ट्रांसक्रिप्शन दिखाइयो",
   copyTranslated: "तरजुमा कयल लिप्यंतरण जी नक़ल कर्यो",
   downloadTranslated: "Download translated .txt",
-  translationStale: "तरजुमा खां पोइ सोर्स टेक्स्ट तब्दील थी वियो आहे। वरी तरजुमा कर्यो",
+  translationStale: "तरजुमे खां पोइ सोर्स टेक्स्ट या लक्ष्य भाषा तब्दील थी वई आहे। वरी तरजुमो कर्यो।",
+  translationInvalidInput: "ही लिपि तरजुमे लाइ घणी लंबी या गलत आहे। इसे छोटो करे वरी कोशिश कर्यो।",
+  translationFailed: "तरजुमो नाकाम थी वियो आहे। मेहरबानी करे वरी कोशिश कर्यो।",
   unavailableTarget: "इहो मक़सद वारी ॿोली मुहया न आहे",
   identityNote: "तेलुगु मां तेलुगु में असली पाठ विखायो वेंदो आहे; इहो मॉडल तरजुमा न आहे",
 };

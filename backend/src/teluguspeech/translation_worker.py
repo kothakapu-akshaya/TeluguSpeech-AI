@@ -45,11 +45,13 @@ from teluguspeech.translation_config import TranslationConfig  # noqa: E402
 from teluguspeech.translation_protocol import (  # noqa: E402
     MODELS,
     ProtocolError,
+    TokenLimitExceeded,
     decode,
     encode,
     error_response,
     ok_response,
     validate_request,
+    validate_token_limit,
 )
 from teluguspeech.trusted_artifacts import verify_directory  # noqa: E402
 
@@ -164,8 +166,7 @@ def translate(payload: dict) -> dict:
     )
     batch = tokenizer(prepared, padding=True, truncation=False, return_tensors="pt")
     input_tokens = int(batch["input_ids"].shape[1])
-    if input_tokens > MAX_INPUT_TOKENS:
-        raise ProtocolError("input exceeds model position limit; chunk it first")
+    validate_token_limit(input_tokens, MAX_INPUT_TOKENS)
     started = time.perf_counter()
     outputs = model.generate(**batch, num_beams=5, max_new_tokens=MAX_NEW_TOKENS,
                              do_sample=False)
@@ -217,6 +218,9 @@ def main() -> None:
                 }))
                 continue
             send(ok_response(request_id, translate(payload)))
+        except TokenLimitExceeded as exc:
+            log(f"request {request_id} rejected: {exc}")
+            send(error_response(request_id, "INVALID_REQUEST", str(exc)))
         except Exception as exc:  # noqa: BLE001 - never leak a traceback to stdout
             log(f"request {request_id} failed: {type(exc).__name__}: {exc}")
             send(error_response(request_id, "INFERENCE_FAILED", f"{type(exc).__name__}: {exc}"))

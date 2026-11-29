@@ -81,7 +81,9 @@ export const dictionary: TranslationDictionary = {
   showSource: "ماخذ کا ترجمہ دکھائیں",
   copyTranslated: "ترجمہ شدہ نقل کی کاپی کریں",
   downloadTranslated: "Download translated .txt",
-  translationStale: "ترجمہ کے بعد ماخذ متن بدل گیا۔ دوبارہ ترجمہ کریں۔",
+  translationStale: "ترجمے کے بعد ماخذ متن یا ہدف زبان بدل گئی۔ دوبارہ ترجمہ کریں۔",
+  translationInvalidInput: "یہ متن بہت طویل یا غلط ہے۔ اسے مختصر کرکے دوبارہ کوشش کریں۔",
+  translationFailed: "ترجمہ ناکام ہوگیا۔ براہ کرم دوبارہ کوشش کریں۔",
   unavailableTarget: "یہ ٹارگیٹ زبان دستیاب نہیں ہے۔",
   identityNote: "اصل متن تیلگو سے تیلگو میں دکھایا جاتا ہے ؛ یہ کوئی ماڈل ترجمہ نہیں ہے۔",
 };

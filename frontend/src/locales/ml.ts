@@ -81,7 +81,9 @@ export const dictionary: TranslationDictionary = {
   showSource: "ഉറവിട ലിപ്യന്തരണം കാണിക്കുക",
   copyTranslated: "വിവർത്തനം ചെയ്ത ലിപ്യന്തരണം പകർത്തുക",
   downloadTranslated: "Download translated .txt",
-  translationStale: "വിവർത്തനത്തിന് ശേഷം ഉറവിട വാചകം മാറി. വീണ്ടും വിവർത്തനം ചെയ്യുക.",
+  translationStale: "വിവർത്തനത്തിന് ശേഷം ഉറവിട വാചകമോ ലക്ഷ്യഭാഷയോ മാറി. വീണ്ടും വിവർത്തനം ചെയ്യുക.",
+  translationInvalidInput: "ഈ വാചകം വളരെ ദൈർഘ്യമേറിയതോ അസാധുവോ ആണ്. ചുരുക്കി വീണ്ടും ശ്രമിക്കുക.",
+  translationFailed: "വിവർത്തനം പരാജയപ്പെട്ടു. വീണ്ടും ശ്രമിക്കുക.",
   unavailableTarget: "ഈ ലക്ഷ്യ ഭാഷ ലഭ്യമല്ല.",
   identityNote: "തെലുങ്കിൽ നിന്ന് തെലുങ്കിലേക്ക് യഥാർത്ഥ വാചകം കാണിക്കുന്നു; ഇത് ഒരു മാതൃകാപരമായ വിവർത്തനമല്ല.",
 };

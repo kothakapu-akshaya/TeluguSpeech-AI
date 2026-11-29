@@ -26,12 +26,14 @@ from teluguspeech.translation_config import TranslationConfig
 from teluguspeech.translation_protocol import (
     MODELS,
     ProtocolError,
+    TokenLimitExceeded,
     decode,
     encode,
     error_response,
     ok_response,
     validate_request,
     validate_response,
+    validate_token_limit,
 )
 from teluguspeech.web.routes import build_routes
 
@@ -97,6 +99,12 @@ def test_protocol_roundtrip_and_validation():
     assert validate_response(error_response("r1", "BOOM", "x"), "r1")["code"] == "BOOM"
     with pytest.raises(ProtocolError):
         validate_response(ok_response("other", {"translation": "x"}), "r1")
+
+
+def test_translation_token_limit_boundary():
+    validate_token_limit(256, 256)
+    with pytest.raises(TokenLimitExceeded, match="model position limit"):
+        validate_token_limit(257, 256)
 
 
 def test_chunking_preserves_all_text_and_bounds():
@@ -264,6 +272,27 @@ async def test_init_response_without_translation_is_valid(tmp_path, monkeypatch)
     proc = MagicMock(stdin=Stream(), stdout=Stream(), returncode=None)
     result = await service._request(proc, {"id": "i1", "type": "init"}, 1.0)
     assert result["verified"] is True
+
+
+@pytest.mark.anyio
+async def test_worker_token_limit_response_is_client_input_error(tmp_path):
+    service = TranslationService(config_for(tmp_path), check_readiness=False)
+
+    class Stream:
+        def write(self, _data):
+            return None
+
+        async def drain(self):
+            return None
+
+        async def readline(self):
+            return encode(error_response(
+                "r1", "INVALID_REQUEST", "input exceeds model position limit; shorten the text",
+            )).encode("utf-8")
+
+    proc = MagicMock(stdin=Stream(), stdout=Stream(), returncode=None)
+    with pytest.raises(TranslationInvalidInput, match="model position limit"):
+        await service._request(proc, {"id": "r1", "type": "translate"}, 1.0)
 
 
 @pytest.mark.anyio

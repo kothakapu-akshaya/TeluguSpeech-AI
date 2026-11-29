@@ -81,7 +81,9 @@ export const dictionary: TranslationDictionary = {
   showSource: "উৎসৰ লিপ্যন্তৰণ দেখুৱাওক",
   copyTranslated: "অনুবাদ কৰা লিপ্যন্তৰনক প্ৰতিলিপি কৰক",
   downloadTranslated: "Download translated .txt",
-  translationStale: "অনুবাদৰ পিছত মূল পাঠটো সলনি হৈছিল। পুনৰ অনুবাদ কৰক।",
+  translationStale: "অনুবাদৰ পিছত মূল পাঠ বা লক্ষ্য ভাষা সলনি হৈছে। পুনৰ অনুবাদ কৰক।",
+  translationInvalidInput: "এই পাঠটো বৰ দীঘল বা অবৈধ। চুটি কৰি পুনৰ চেষ্টা কৰক।",
+  translationFailed: "অনুবাদ ব্যৰ্থ হৈছে। অনুগ্ৰহ কৰি পুনৰ চেষ্টা কৰক।",
   unavailableTarget: "এই লক্ষ্য ভাষা উপলব্ধ নহয়।",
   identityNote: "মূল পাঠটো তেলেগুৰ পৰা তেলেগুলৈ দেখুওৱা হয়; ই কোনো আদৰ্শ অনুবাদ নহয়।",
 };

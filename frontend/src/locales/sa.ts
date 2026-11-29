@@ -81,7 +81,9 @@ export const dictionary: TranslationDictionary = {
   showSource: "मूल-लिप्यन्तरणं दर्शयतु।",
   copyTranslated: "अनुवादितस्य लिप्यन्तरणस्य प्रतिलिपिः।",
   downloadTranslated: "Download translated .txt",
-  translationStale: "अनुवादानन्तरं मूलपाठः परिवर्तितः। पुनः अनुवादयतु।",
+  translationStale: "अनुवादानन्तरं मूलपाठः लक्ष्यभाषा वा परिवर्तिता। पुनः अनुवादयतु।",
+  translationInvalidInput: "अयं पाठः अतिदीर्घः अथवा अमान्यः। संक्षिप्तं कृत्वा पुनः प्रयतताम्।",
+  translationFailed: "अनुवादः विफलः। कृपया पुनः प्रयतताम्।",
   unavailableTarget: "एषा लक्ष्यभाषा न उपलभ्यते।",
   identityNote: "तेलुगु-भाषातः तेलुगु-भाषां प्रति मूलपाठः दर्शितः अस्ति, न तु आदर्श-अनुवादः।",
 };

@@ -81,7 +81,9 @@ export const dictionary: TranslationDictionary = {
   showSource: "ماخذک نقل ہاو۔",
   copyTranslated: "ترجمہٕ شدہ نقل کاپی کریں",
   downloadTranslated: "Download translated .txt",
-  translationStale: "ترجمہٕ پتہٕ گو اصلی متن تبدیل۔ دوبارٕ ترجمہٕ۔",
+  translationStale: "ترجمہٕ پتہٕ اصلی متن یا ہدف زبان تبدیل گٔیہ۔ دوبارٕ ترجمہٕ۔",
+  translationInvalidInput: "یہ متن زیوٗد لمبہٕ چھُ یا غلط چھُ۔ مختصر کٔرِتھ دوبارٕ کوشش کریو۔",
+  translationFailed: "ترجمہٕ ناکام گٔیو۔ مہربٲنی کٔرتھ دوبارٕ کوشش کریو۔",
   unavailableTarget: "یہ ٹارگیٹ لینگویج چھنہٕ دٔستیاب۔",
   identityNote: "اصلی متن چھ تیلگو پیٚٹھٕ تیلگوس منٛز ہاونہٕ یوان ؛ یہ چھنہٕ اکھ ماڈل ترجمہٕ۔",
 };

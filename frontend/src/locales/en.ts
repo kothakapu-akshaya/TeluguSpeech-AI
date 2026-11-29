@@ -81,7 +81,9 @@ export const dictionary: TranslationDictionary = {
   showSource: "Show source transcript",
   copyTranslated: "Copy translated transcript",
   downloadTranslated: "Download translated .txt",
-  translationStale: "The source text changed after translation. Translate again.",
+  translationStale: "The source text or target language changed after translation. Translate again.",
+  translationInvalidInput: "The text is too long or invalid. Shorten it and try again.",
+  translationFailed: "Translation failed. Please try again.",
   unavailableTarget: "This target is not available.",
   identityNote: "Telugu to Telugu shows the original text; it is not model-generated translation.",
 };
