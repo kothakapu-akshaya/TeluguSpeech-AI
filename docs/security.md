@@ -33,4 +33,9 @@ Frontend `npm audit` reported zero vulnerabilities. Torch in the translation env
 
 Known dependency advisories remain unresolved; existing versions are retained pending compatibility testing in disposable environments. Candidate patched versions include torch 2.13.0, transformers 5.10.0 (ASR) and 4.48.0/5.3.0/5.5.0 for specific translation advisories, but these risk breaking the pinned Whisper/IndicTrans2 model code. Owner risk acceptance remains pending. Users must acquire only the approved verified model artifacts via `scripts/acquire_indictrans2.py`.
 
+The NumPy/SciPy conflict is separately confirmed: NumPy 2.5.2 is incompatible
+with SciPy 1.15.3. NumPy 2.4.4 passed an isolated ASR test matrix and actual
+synthetic pinned-model inference, but the original ASR environment was not
+switched. No translated-model upgrade was adopted.
+
 Do not interpret this document as a claim that the application is vulnerability-free or that the owner has accepted the residual risks.

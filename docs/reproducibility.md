@@ -37,6 +37,24 @@ Dependency changes made in Stage 2B: only the development tools
 Runtime dependencies are unchanged from Stage 2A. Stage 3 added no dependencies
 and did not change the global Python environment.
 
+### Dependency compatibility check
+
+- A confirmed original-environment issue is NumPy 2.5.2 with SciPy 1.15.3:
+  SciPy requires NumPy `>=1.23.5,<2.5`. The original ASR environment also
+  reports `pip check` consistency conflicts; neither original environment was
+  changed during this investigation.
+- A disposable ASR environment passed with NumPy 2.4.4, SciPy 1.15.3,
+  Torch 2.11.0, Transformers 5.5.0, pytest 8.4.2, Jiwer 4.0.0 and Ruff
+  0.14.14: 272 backend tests passed, `uv pip check` was clean, and a synthetic
+  local ASR smoke inference completed using the pinned Whisper snapshot.
+- The translation environment remains at NumPy 2.5.5, Torch 2.15.0+cpu,
+  Transformers 4.38.2 and the validated package set above; `uv pip check`
+  reports all 59 packages compatible. No candidate translation upgrade was
+  adopted because compatibility and advisory remediation were not established
+  without replacing pinned model behavior.
+- Backend dependency declarations now limit NumPy to `>=1.26,<2.5` to avoid
+  the confirmed SciPy incompatibility.
+
 ## Model
 
 | Item | Value |
