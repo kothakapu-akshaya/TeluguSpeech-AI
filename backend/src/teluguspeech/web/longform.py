@@ -19,7 +19,9 @@ from typing import Any
 
 import numpy as np
 
-CHUNK_WINDOW_S = 30.0
+from teluguspeech.inference import WHISPER_INPUT_WINDOW_SECONDS
+
+CHUNK_WINDOW_S = WHISPER_INPUT_WINDOW_SECONDS
 """Verified Whisper input window (3000 mel frames at 16 kHz)."""
 
 

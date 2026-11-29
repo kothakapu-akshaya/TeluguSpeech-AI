@@ -21,6 +21,8 @@ import numpy as np
 
 from teluguspeech.config import InferenceConfig, ModelConfig
 
+WHISPER_INPUT_WINDOW_SECONDS = 30.0
+
 
 class InferenceError(RuntimeError):
     """Raised when the model cannot be loaded or inference is misconfigured."""

@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import numpy as np
 import pytest
 import soundfile as sf
 
 from teluguspeech.config import InferenceConfig, ModelConfig
+from teluguspeech.inference import InferenceError
 from teluguspeech.io_utils import (
     SerializationError,
     read_jsonl,
@@ -121,3 +124,79 @@ def test_prediction_record_schema_and_no_references(tmp_path):
     out = tmp_path / "predictions.jsonl"
     write_jsonl(out, [prediction])
     assert read_jsonl(out)[0]["utt_id"] == "u1"
+
+
+def _record(audio_path: str = "audio/u1.wav", duration_s: float = 0.5):
+    from teluguspeech.manifest import ManifestRecord
+
+    return ManifestRecord(
+        utt_id="u1",
+        audio_path=audio_path,
+        dataset="synthetic",
+        config="te_in",
+        split="test",
+        license="CC0-1.0",
+        duration_s=duration_s,
+        speaker_id="synthetic",
+    )
+
+
+def test_prediction_rejects_audio_just_over_whisper_window(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    import teluguspeech.predict as predict
+
+    audio = SimpleNamespace(
+        samples=np.zeros(30 * 16000 + 1, dtype=np.float32),
+        sample_rate=16000,
+        original_sample_rate=16000,
+        original_channels=1,
+        resampled=False,
+    )
+    monkeypatch.setattr(predict, "load_audio", lambda *_args, **_kwargs: audio)
+    runner = FakeRunner()
+
+    with pytest.raises(InferenceError, match="exceeds Whisper's 30-second input window"):
+        predict._predict_one(runner, _record(duration_s=30.001), tmp_path, "fingerprint")
+
+
+def test_prediction_accepts_exact_whisper_window(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    import teluguspeech.predict as predict
+
+    audio = SimpleNamespace(
+        samples=np.zeros(30 * 16000, dtype=np.float32),
+        sample_rate=16000,
+        original_sample_rate=16000,
+        original_channels=1,
+        resampled=False,
+    )
+    monkeypatch.setattr(predict, "load_audio", lambda *_args, **_kwargs: audio)
+
+    prediction = predict._predict_one(
+        FakeRunner(), _record(duration_s=30.0), tmp_path, "fingerprint"
+    )
+
+    assert prediction["audio_duration_s"] == pytest.approx(30.0)
+
+
+def test_run_predict_rejects_long_manifest_before_creating_output(tmp_path, monkeypatch):
+    import teluguspeech.predict as predict
+    from teluguspeech.config import RunConfig
+    from teluguspeech.predict import PredictError
+
+    record = _record(duration_s=30.001)
+    manifest_path = tmp_path / "manifest.jsonl"
+    manifest_path.write_text("{}\n", encoding="utf-8")
+    monkeypatch.setattr(predict, "load_manifest", lambda _path: [record])
+    monkeypatch.setattr(predict, "missing_audio", lambda *_args: [])
+    output = tmp_path / "run"
+    config = RunConfig.from_json_file(
+        Path(__file__).resolve().parents[1] / "configs" / "baseline.json"
+    )
+
+    with pytest.raises(PredictError, match="exceed the 30-second Whisper input window"):
+        predict.run_predict(config, manifest_path, tmp_path, output)
+
+    assert not output.exists()

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 
 import pytest
 
@@ -107,3 +108,59 @@ def test_empty_predictions_are_rejected(tmp_path):
     predictions.write_text("", encoding="utf-8")
     with pytest.raises(ScoreError, match="no predictions"):
         run_score(predictions, references, tmp_path / "m.json", NormalizationConfig())
+
+
+@pytest.mark.parametrize("protected_input", ["predictions", "references", "run_meta", "config"])
+def test_score_refuses_to_overwrite_protected_inputs(tmp_path, protected_input):
+    predictions, references = _setup(tmp_path)
+    run_meta = tmp_path / "run_meta.json"
+    config = tmp_path / "config.json"
+    run_meta.write_text('{"status":"completed"}\n', encoding="utf-8")
+    config.write_text('{"normalization":{}}\n', encoding="utf-8")
+    protected = {
+        "predictions": predictions,
+        "references": references,
+        "run_meta": run_meta,
+        "config": config,
+    }
+    before = {name: path.read_bytes() for name, path in protected.items()}
+
+    with pytest.raises(ScoreError, match="aliases protected input"):
+        run_score(
+            predictions,
+            references,
+            protected[protected_input],
+            NormalizationConfig(),
+            run_meta_path=run_meta,
+            config_path=config,
+        )
+
+    assert {name: path.read_bytes() for name, path in protected.items()} == before
+
+
+def test_score_refuses_symlink_alias_to_reference_input(tmp_path):
+    predictions, references = _setup(tmp_path)
+    output_alias = tmp_path / "metrics.json"
+    output_alias.symlink_to(references)
+    before = references.read_bytes()
+
+    with pytest.raises(ScoreError, match="aliases protected input"):
+        run_score(predictions, references, output_alias, NormalizationConfig())
+
+    assert references.read_bytes() == before
+    assert output_alias.is_symlink()
+
+
+def test_score_refuses_hardlink_alias_to_prediction_input(tmp_path):
+    predictions, references = _setup(tmp_path)
+    output_alias = tmp_path / "metrics.json"
+    os.link(predictions, output_alias)
+    before = predictions.read_bytes()
+    inode = predictions.stat().st_ino
+
+    with pytest.raises(ScoreError, match="aliases protected input"):
+        run_score(predictions, references, output_alias, NormalizationConfig())
+
+    assert predictions.read_bytes() == before
+    assert output_alias.read_bytes() == before
+    assert predictions.stat().st_ino == inode

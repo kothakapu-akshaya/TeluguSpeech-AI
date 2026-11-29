@@ -28,10 +28,25 @@ def run_score(
     normalization: NormalizationConfig,
     *,
     run_meta_path: str | Path | None = None,
+    config_path: str | Path | None = None,
 ) -> dict[str, Any]:
     predictions_path = Path(predictions_path)
     references_path = Path(references_path)
     out_path = Path(out_path)
+    protected_paths = [
+        ("predictions", predictions_path),
+        ("references", references_path),
+    ]
+    if run_meta_path is not None:
+        protected_paths.append(("run metadata", Path(run_meta_path)))
+    if config_path is not None:
+        protected_paths.append(("configuration", Path(config_path)))
+
+    for label, protected_path in protected_paths:
+        if _paths_alias(out_path, protected_path):
+            raise ScoreError(
+                f"output path {out_path} aliases protected input {label}: {protected_path}"
+            )
 
     predictions = read_jsonl(predictions_path)
     if not predictions:
@@ -106,6 +121,21 @@ def run_score(
 
     write_json(out_path, result)
     return result
+
+
+def _paths_alias(output_path: Path, input_path: Path) -> bool:
+    try:
+        if output_path.resolve(strict=False) == input_path.resolve(strict=False):
+            return True
+    except (OSError, RuntimeError) as exc:
+        raise ScoreError(f"could not safely resolve output/input paths: {exc}") from exc
+
+    try:
+        return output_path.samefile(input_path)
+    except FileNotFoundError:
+        return False
+    except OSError as exc:
+        raise ScoreError(f"could not safely compare output/input paths: {exc}") from exc
 
 
 def _consistent_model_info(predictions: list[dict[str, Any]]) -> dict[str, Any]:

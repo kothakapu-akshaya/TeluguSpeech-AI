@@ -14,7 +14,12 @@ from typing import Any
 
 from teluguspeech.audio import AudioError, load_audio
 from teluguspeech.config import RunConfig
-from teluguspeech.inference import BaselineASR, InferenceError, peak_rss_mb
+from teluguspeech.inference import (
+    WHISPER_INPUT_WINDOW_SECONDS,
+    BaselineASR,
+    InferenceError,
+    peak_rss_mb,
+)
 from teluguspeech.io_utils import (
     ensure_dir,
     read_jsonl,
@@ -52,7 +57,7 @@ def run_predict(
 ) -> dict[str, Any]:
     manifest_path = Path(manifest_path)
     data_root = Path(data_root)
-    out_dir = ensure_dir(out_dir)
+    out_dir = Path(out_dir)
     predictions_path = out_dir / "predictions.jsonl"
     meta_path = out_dir / "run_meta.json"
     summary_path = out_dir / "run_summary.json"
@@ -75,6 +80,17 @@ def run_predict(
         if limit <= 0:
             raise PredictError("--limit must be positive")
         records = records[:limit]
+    long_records = [
+        record for record in records if record.duration_s > WHISPER_INPUT_WINDOW_SECONDS
+    ]
+    if long_records:
+        raise PredictError(
+            f"{len(long_records)} selected manifest audio item(s) exceed the "
+            f"{WHISPER_INPUT_WINDOW_SECONDS:g}-second Whisper input window; "
+            "the evaluation CLI rejects long audio rather than silently truncating it"
+        )
+
+    out_dir = ensure_dir(out_dir)
 
     manifest_sha = sha256_file(manifest_path)
     fingerprint = effective.fingerprint()
@@ -223,6 +239,10 @@ def _predict_one(
     fingerprint: str,
 ) -> dict[str, Any]:
     audio = load_audio(record.audio_file(data_root), target_sr=runner.inference_cfg.target_sample_rate)
+    if audio.samples.size > int(WHISPER_INPUT_WINDOW_SECONDS * audio.sample_rate):
+        raise InferenceError(
+            f"audio exceeds Whisper's {WHISPER_INPUT_WINDOW_SECONDS:g}-second input window"
+        )
     result = runner.transcribe(audio.samples, audio.sample_rate)
     return {
         "schema_version": SCHEMA_VERSION,

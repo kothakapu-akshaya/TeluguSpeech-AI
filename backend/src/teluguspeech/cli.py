@@ -159,6 +159,7 @@ def _cmd_score(args: argparse.Namespace) -> int:
         args.out,
         config.normalization,
         run_meta_path=args.run_meta,
+        config_path=args.config,
     )
     corpus = result["corpus"]
     print(
