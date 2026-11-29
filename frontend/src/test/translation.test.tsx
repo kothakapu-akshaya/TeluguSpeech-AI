@@ -101,9 +101,11 @@ describe("explicit translation workflow", () => {
     const options = Array.from(
       (screen.getByLabelText("Translate to") as HTMLSelectElement).options,
     ).map((option) => option.value);
-    expect(options).toHaveLength(23);
+    expect(options).toHaveLength(21);
     expect(options).not.toContain("ks-deva");
     expect(options).not.toContain("mni-beng");
+    expect(options).not.toContain("mni-mtei");
+    expect(options).not.toContain("sat");
     expect(options).not.toContain("te");
   });
 
@@ -288,9 +290,21 @@ describe("expanded selector and runtime availability", () => {
       (screen.getByLabelText("Translate to") as HTMLSelectElement).options,
     ).map((option) => option.textContent ?? "");
     expect(options.some((label) => label.endsWith("(Kashmiri)"))).toBe(true);
-    expect(options.some((label) => label.endsWith("(Manipuri)"))).toBe(true);
     expect(options.some((label) => label.includes("Sindhi · Devanagari"))).toBe(true);
     expect(options.some((label) => label.includes("Kashmiri · Devanagari"))).toBe(false);
+  });
+
+  it("keeps Manipuri Bengali typing while hiding excluded language variants", async () => {
+    render(<App />);
+    const typingOptions = Array.from(
+      (screen.getByLabelText("Typing language") as HTMLSelectElement).options,
+    );
+    const ids = typingOptions.map((option) => option.value);
+    expect(ids).toContain("mni-beng");
+    expect(ids).not.toContain("mni-mtei");
+    expect(ids).not.toContain("sat");
+    expect(typingOptions.find((option) => option.value === "mni-beng")?.textContent)
+      .toContain("Manipuri · Bengali");
   });
 
   it.each(["ks-arab", "sd-arab"])("renders %s as RTL", async (target) => {

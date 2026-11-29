@@ -224,4 +224,19 @@ describe("language preferences hook", () => {
     expect(result.current.interfaceLanguage).toBe("hi");
     expect(result.current.translationTarget).toBe("ur");
   });
+
+  it("falls back safely when an excluded language is selected programmatically", () => {
+    const { result } = renderHook(() => useLanguagePreferences());
+    act(() => result.current.setTypingLanguage("mni-mtei"));
+    expect(result.current.typingLanguage).toBe("te");
+    act(() => result.current.setTypingLanguage("sat"));
+    expect(result.current.typingLanguage).toBe("te");
+    act(() => result.current.setTypingLanguage("mni-beng"));
+    expect(result.current.typingLanguage).toBe("mni-beng");
+
+    act(() => result.current.setTranslationTarget("mni-mtei"));
+    expect(result.current.translationTarget).toBe("hi");
+    act(() => result.current.setTranslationTarget("sat"));
+    expect(result.current.translationTarget).toBe("hi");
+  });
 });

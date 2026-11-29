@@ -2,8 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   LANGUAGES,
   LANGUAGE_REGISTRY,
+  USER_FACING_LANGUAGES,
+  USER_FACING_LANGUAGE_EXCLUSIONS,
   directionFor,
   getLanguage,
+  isUserFacingLanguageEnabled,
   languageLabel,
   langAttribute,
   supportedCapabilities,
@@ -26,6 +29,21 @@ describe("canonical language registry", () => {
     expect(getLanguage("ks-arab")?.direction).toBe("rtl");
     expect(getLanguage("ks-deva")?.direction).toBe("ltr");
     expect(getLanguage("sat")?.script.code).toBe("Olck");
+  });
+
+  it("excludes only the approved options from user-facing languages", () => {
+    expect([...USER_FACING_LANGUAGE_EXCLUSIONS].sort()).toEqual(["mni-mtei", "sat"]);
+    expect(USER_FACING_LANGUAGES.map((language) => language.id)).toEqual(
+      LANGUAGES.map((language) => language.id).filter(
+        (id) => !USER_FACING_LANGUAGE_EXCLUSIONS.has(id),
+      ),
+    );
+    expect(USER_FACING_LANGUAGES).toHaveLength(24);
+    expect(isUserFacingLanguageEnabled("mni-mtei")).toBe(false);
+    expect(isUserFacingLanguageEnabled("sat")).toBe(false);
+    expect(isUserFacingLanguageEnabled("mni-beng")).toBe(true);
+    expect(languageLabel(getLanguage("mni-beng")!, USER_FACING_LANGUAGES))
+      .toContain("Manipuri · Bengali");
   });
 
   it("exposes capability states without implying unavailable services", () => {

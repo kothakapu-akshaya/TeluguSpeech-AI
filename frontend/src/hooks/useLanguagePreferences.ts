@@ -2,9 +2,16 @@
 // matching the existing application behavior. No transcript is ever persisted.
 import { useEffect, useState } from "react";
 import { isInterfaceLanguage, translate, type Language } from "../i18n";
-import { directionFor, langAttribute } from "../languages";
+import {
+  directionFor,
+  isAvailable,
+  isUserFacingLanguageEnabled,
+  langAttribute,
+} from "../languages";
 
 const LANGUAGE_STORAGE_KEY = "teluguspeech-language";
+const DEFAULT_TYPING_LANGUAGE = "te";
+const DEFAULT_TRANSLATION_TARGET = "hi";
 
 function initialLanguage(): Language {
   const saved = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
@@ -22,8 +29,30 @@ export interface LanguagePreferences {
 
 export function useLanguagePreferences(): LanguagePreferences {
   const [interfaceLanguage, setInterfaceLanguage] = useState<Language>(initialLanguage);
-  const [typingLanguage, setTypingLanguage] = useState<string>("te");
-  const [translationTarget, setTranslationTarget] = useState<string | null>("hi");
+  const [typingLanguage, setTypingLanguageState] = useState(DEFAULT_TYPING_LANGUAGE);
+  const [translationTarget, setTranslationTargetState] = useState<string | null>(
+    DEFAULT_TRANSLATION_TARGET,
+  );
+
+  function setTypingLanguage(id: string) {
+    setTypingLanguageState(
+      isUserFacingLanguageEnabled(id) && isAvailable(id, "direct_typing")
+        ? id
+        : DEFAULT_TYPING_LANGUAGE,
+    );
+  }
+
+  function setTranslationTarget(id: string | null) {
+    if (id === null) {
+      setTranslationTargetState(null);
+      return;
+    }
+    setTranslationTargetState(
+      isUserFacingLanguageEnabled(id) && isAvailable(id, "translation")
+        ? id
+        : DEFAULT_TRANSLATION_TARGET,
+    );
+  }
 
   useEffect(() => {
     window.localStorage.setItem(LANGUAGE_STORAGE_KEY, interfaceLanguage);

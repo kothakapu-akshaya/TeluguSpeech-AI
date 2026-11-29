@@ -10,7 +10,13 @@ import { StatusMessage } from "./components/StatusMessage";
 import { TranscriptPanel } from "./components/TranscriptPanel";
 import { MetaBar } from "./components/MetaBar";
 import { translate, type Language as InterfaceLanguage, type TranslationKey } from "./i18n";
-import { LANGUAGES, directionFor, getLanguage, langAttribute, languageLabel } from "./languages";
+import {
+  USER_FACING_LANGUAGES,
+  directionFor,
+  getLanguage,
+  langAttribute,
+  languageLabel,
+} from "./languages";
 
 type Theme = "dark" | "light" | "system";
 type TranscriptView = "normalized" | "original" | "translated";
@@ -254,7 +260,9 @@ function App() {
                 prefs.setInterfaceLanguage(event.target.value as InterfaceLanguage);
               }}
             >
-              {LANGUAGES.filter((language) => language.capabilities.interface_localization.available).map(
+              {USER_FACING_LANGUAGES.filter(
+                (language) => language.capabilities.interface_localization.available,
+              ).map(
                 (language, _index, localizedLanguages) => (
                   <option key={language.id} value={language.id} dir="auto">
                     {languageLabel(language, localizedLanguages)}
@@ -269,7 +277,9 @@ function App() {
               value={prefs.typingLanguage}
               onChange={(event) => prefs.setTypingLanguage(event.target.value)}
             >
-              {LANGUAGES.filter((language) => language.capabilities.direct_typing.available).map(
+              {USER_FACING_LANGUAGES.filter(
+                (language) => language.capabilities.direct_typing.available,
+              ).map(
                 (language, _index, typingLanguages) => (
                   <option key={language.id} value={language.id} dir="auto">
                     {languageLabel(language, typingLanguages)}

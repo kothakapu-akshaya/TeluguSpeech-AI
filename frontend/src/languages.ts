@@ -57,6 +57,8 @@ export const CAPABILITY_NAMES: CapabilityName[] = [
 export const LANGUAGE_REGISTRY = registryJson as LanguageRegistry;
 export const LANGUAGES: LanguageInfo[] = LANGUAGE_REGISTRY.languages;
 
+export const USER_FACING_LANGUAGE_EXCLUSIONS: ReadonlySet<string> = new Set(["mni-mtei", "sat"]);
+
 export const SCHEDULED_LANGUAGE_CODES = new Set([
   "as", "bn", "brx", "doi", "gu", "hi", "kn", "ks", "kok", "mai",
   "ml", "mni", "mr", "ne", "or", "pa", "sa", "sat", "sd", "ta",
@@ -64,16 +66,25 @@ export const SCHEDULED_LANGUAGE_CODES = new Set([
 ]);
 
 const BY_ID = new Map(LANGUAGES.map((language) => [language.id, language]));
+export const USER_FACING_LANGUAGES = LANGUAGES.filter(
+  (language) => !USER_FACING_LANGUAGE_EXCLUSIONS.has(language.id),
+);
 
 export function getLanguage(id: string): LanguageInfo | undefined {
   return BY_ID.get(id);
+}
+
+export function isUserFacingLanguageEnabled(id: string): boolean {
+  return BY_ID.has(id) && !USER_FACING_LANGUAGE_EXCLUSIONS.has(id);
 }
 
 export function languageLabel(language: LanguageInfo, choices: LanguageInfo[] = LANGUAGES): string {
   const englishName = language.english_name.replace(/\s+\([^)]*\)$/, "");
   const hasScriptVariants =
     choices.filter((choice) => choice.language_code === language.language_code).length > 1;
-  const script = hasScriptVariants ? ` · ${language.script.name}` : "";
+  const script = hasScriptVariants || language.id === "mni-beng"
+    ? ` · ${language.script.name}`
+    : "";
   return language.native_name === englishName
     ? language.native_name
     : `${language.native_name} (${englishName}${script})`;

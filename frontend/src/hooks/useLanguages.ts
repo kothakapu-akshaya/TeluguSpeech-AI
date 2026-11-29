@@ -3,7 +3,7 @@
 // renders when the backend is older or temporarily unreachable.
 import { useEffect, useState } from "react";
 import { fetchLanguages } from "../api";
-import { LANGUAGES, type LanguageInfo } from "../languages";
+import { USER_FACING_LANGUAGES, type LanguageInfo } from "../languages";
 
 export interface LanguageAvailability {
   availableTargets: LanguageInfo[];
@@ -28,7 +28,9 @@ export function useLanguages(): LanguageAvailability {
     return () => controller.abort();
   }, []);
 
-  const staticTargets = LANGUAGES.filter((language) => language.capabilities.translation.available);
+  const staticTargets = USER_FACING_LANGUAGES.filter(
+    (language) => language.capabilities.translation.available,
+  );
   const availableTargets = runtimeTargets === null
     ? staticTargets
     : staticTargets.filter((language) => runtimeTargets.includes(language.id));
