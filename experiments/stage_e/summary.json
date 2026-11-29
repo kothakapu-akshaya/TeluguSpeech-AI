@@ -1,0 +1,134 @@
+{
+  "experiment": "Stage E - controlled Telugu-English decoding comparison",
+  "status": "completed",
+  "date": "2026-11-27",
+  "objective": "Determine whether removing or relaxing forced Telugu decoding improves Latin-script preservation of English words in Telugu speech without degrading Telugu recognition. Retain the existing forced-Telugu decoding (C0) unless an alternative meets predefined acceptance criteria.",
+  "model": {
+    "model_id": "vasista22/whisper-telugu-small",
+    "revision": "717212f9c4c16a78a86ddcb98f93c7f73ef8a5cc",
+    "device": "cpu",
+    "dtype": "float32",
+    "source": "locally cached pretrained weights, no download or replacement",
+    "loads": 1,
+    "configuration_restored_after_run": true
+  },
+  "runtime_environment": {
+    "torch": "2.11.0+cu130",
+    "transformers": "5.5.0",
+    "numpy": "2.5.2",
+    "scipy": "1.15.3",
+    "soundfile": "0.14.0"
+  },
+  "decoding_configurations": {
+    "C0": {
+      "forced_decoder_ids": [[1, 50299], [2, 50359], [3, 50363]],
+      "description": "forced Telugu language + transcribe task + no-timestamps (existing application default)",
+      "smoke_supported": true,
+      "included": true
+    },
+    "C1": {
+      "forced_decoder_ids": [[1, 50359], [2, 50363]],
+      "description": "no forced language; transcribe + no-timestamps only",
+      "smoke_supported": false,
+      "included": false,
+      "exclusion_reason": "malformed generation: replacement characters, repeated start-of-transcript markers, token cap exhaustion (440 tokens)"
+    },
+    "C2": {
+      "forced_decoder_ids": [[1, 50363]],
+      "description": "no-timestamps only; language and task left to the model",
+      "smoke_supported": true,
+      "included": true
+    }
+  },
+  "samples": {
+    "total_recordings": 8,
+    "mixed_recordings": 5,
+    "clean_telugu_recordings": 3,
+    "selection": "all locally available manual-validation recordings specified for Stage E; single speaker, development-only",
+    "reference_usage": "scoring only - never used as generation prompts",
+    "reference_confirmation": "subject to owner confirmation that intended sentences match the recordings"
+  },
+  "aggregate_metrics": {
+    "C0": {
+      "mixed": {
+        "wer": 0.5111111111111111,
+        "cer": 0.5910931174089069,
+        "wer_counts": {"substitutions": 20, "deletions": 2, "insertions": 1, "ref_len": 45, "errors": 23},
+        "cer_counts": {"substitutions": 132, "deletions": 1, "insertions": 13, "ref_len": 247, "errors": 146}
+      },
+      "clean_telugu": {
+        "wer": 0.1,
+        "cer": 0.0,
+        "wer_counts": {"substitutions": 1, "deletions": 0, "insertions": 1, "ref_len": 20, "errors": 2},
+        "cer_counts": {"substitutions": 0, "deletions": 0, "insertions": 0, "ref_len": 119, "errors": 0}
+      },
+      "english_script_preserved": 0,
+      "english_script_expected": 18,
+      "english_script_percent": 0.0,
+      "total_inference_s": 152.02,
+      "mean_rtf": 3.018,
+      "truncated_outputs": 0
+    },
+    "C2": {
+      "mixed": {
+        "wer": 0.6222222222222222,
+        "cer": 1.7894736842105263,
+        "wer_counts": {"substitutions": 24, "deletions": 3, "insertions": 1, "ref_len": 45, "errors": 28},
+        "cer_counts": {"substitutions": 124, "deletions": 0, "insertions": 318, "ref_len": 247, "errors": 442}
+      },
+      "clean_telugu": {
+        "wer": 0.5,
+        "cer": 2.899159663865546,
+        "wer_counts": {"substitutions": 3, "deletions": 6, "insertions": 1, "ref_len": 20, "errors": 10},
+        "cer_counts": {"substitutions": 48, "deletions": 0, "insertions": 297, "ref_len": 119, "errors": 345}
+      },
+      "english_script_preserved": 0,
+      "english_script_expected": 18,
+      "english_script_percent": 0.0,
+      "total_inference_s": 146.05,
+      "mean_rtf": 2.916,
+      "truncated_outputs": 0
+    }
+  },
+  "c2_findings": {
+    "special_token_artifacts": "literal start-of-transcript, language, task and no-timestamps markers emitted in raw output; one clean control degenerated to repeated markers",
+    "auto_language_prediction": "model predicted the Telugu language token itself when not forced",
+    "recognition_regression": "mixed WER/CER and clean Telugu WER/CER both worse than C0; content-only scoring after marker removal still worse",
+    "english_preservation": "no improvement over C0 (0 of 18 for both)"
+  },
+  "acceptance_criteria": {
+    "additional_english_occurrences_required": 5,
+    "additional_english_occurrences_achieved": {"C0": 0, "C2": 0},
+    "mixed_wer_cer_not_worse": {"C0": true, "C2": false},
+    "clean_telugu_no_new_errors": {"C0": true, "C2": false},
+    "no_malformed_generation": {"C0": true, "C2": false, "C1": false},
+    "no_new_truncation": {"C0": true, "C2": true},
+    "runtime_practical": {"C0": true, "C2": true},
+    "outcome": "neither alternative satisfied the criteria"
+  },
+  "final_decision": {
+    "selected_configuration": "C0 (existing forced-Telugu decoding)",
+    "application_changes": "none",
+    "rationale": "C1 malformed; C2 produced special-token artifacts, recognition regressions and no English-script preservation gain; transliteration bias is not removable by the tested decoding prefix changes with this checkpoint"
+  },
+  "budget": {"elapsed_s": 445.26, "limit_s": 900, "exceeded": false},
+  "artifact_checksums_sha256": {
+    "effective_config.json": "7a130749839de8db7bcb61a781efb94e9cacc021fae50eba1e3349a0dffa2966",
+    "evaluation.json": "8b5ee0abd8d6320866bdf8260ca431a2dd68daab5b5c646387202f97816adbb4",
+    "runtime.json": "dec93f34be306cd56ae00e4d2adb9d87477694581265767da3732dd3c7af2bf0",
+    "raw_transcripts.json": "dadadf71a9e3fd9f310ffba37ec90625eab2dbb562e60573f005d129b91e1926",
+    "references.json": "a1b9346881a20e7bd14f8b55daa1081a745e0cd4878a01af0a5c2dfa23b1c1c8",
+    "expected_english_tokens.json": "514cefc63ba349a98ed9e0a4cfa72e7b85d525ebe53326b6253e2d843e43e219",
+    "run_decoding_comparison.py": "8448d81bb832ed3e259aff320347c621e781cd3b4fab9926df6ff55a5d7cb091",
+    "stage_e_run.log": "5bfff5562457c75e0be39a211f79a42e88fe7c2efe8a9d7bd59d7673be746b12"
+  },
+  "external_artifact_location": "private experiment directory outside the repository (~/TeluguSpeech-Experiments/stage_e/); audio, references, raw transcripts, logs and weights are not copied into the repository",
+  "limitations": [
+    "eight development recordings from one speaker; no statistical significance or generalization",
+    "reference sentences subject to owner confirmation of exact match to recordings",
+    "WER/CER treat Telugu-script transliterations as errors by design; no transliteration mapping applied",
+    "relative contribution of model training versus decoding configuration to transliteration remains unestablished",
+    "findings do not establish Telugu-English code-switching capability",
+    "no application decoding changes were made or approved"
+  ]
+}

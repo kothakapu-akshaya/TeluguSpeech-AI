@@ -1,0 +1,8 @@
+# Development-only dependencies (installed in the isolated venv).
+# Exact verified versions: pytest 8.4.2, jiwer 4.0.0, ruff 0.14.3
+pytest>=8.0,<9
+jiwer>=4.0,<5
+ruff>=0.14,<0.15
+
+# Web test client
+httpx>=0.27

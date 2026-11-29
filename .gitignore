@@ -1,0 +1,108 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Evaluation artifacts: audio, caches, predictions and runs stay outside Git.
+data/eval/
+data/audio/
+runs/
+predictions/
+
+# Raw reference transcripts are not publishable; frozen manifests are retained locally pending review.
+*.references.jsonl
+*.wav
+*.flac
+*.mp3
+*.ogg
+*.m4a
+
+# Local overrides / secrets
+.env
+.env.*
+*.token
+token
+
+# Stage 10 frontend
+frontend/node_modules/
+frontend/dist/
+
+# Experiments: ignore raw artifacts but keep JSON logs and docs
+experiments/**/*.zip
+experiments/**/*.tar.gz
+experiments/**/*.wav
+experiments/**/*.mp3
+experiments/**/*.safetensors
+experiments/**/*.bin
+experiments/**/*.pt
+experiments/**/*.pth
+experiments/**/*.ckpt
+
+# Notebooks: ignore executed/original notebooks with outputs (preserve sanitized copies)
+notebooks/*_executed.ipynb
+notebooks/colab_whisper_lora_smoke.ipynb
+
+# Model weights and checkpoints
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.ckpt
+*.h5
+
+# Dataset archives
+*.zip
+*.tar.gz
+*.tar
+
+# Audio files (already covered above, but explicit for safety)
+# *.wav *.flac *.ogg *.m4a (already listed above)
+
+# Logs, temporary files and editor/OS metadata
+*.log
+*.tmp
+*.bak
+*.orig
+*~
+.DS_Store
+.idea/
+.vscode/
+
+# Unsanitized notebook outputs and local reference transcripts
+notebooks/*_executed.ipynb
+**/*.references.jsonl
+
+# Research manifests retained locally pending redistribution review
+/data/manifests/fleurs_te_in_test_subset12.jsonl
+/data/manifests/fleurs_te_in_test_subset100.jsonl
+/data/manifests/fleurs_te_in_test_subset100_selection.json
+/data/manifests/slr66_te_slr66_train.jsonl
+/data/manifests/slr66_te_slr66_dev.jsonl
+/data/manifests/slr66_te_slr66_test.jsonl
+
+# Internal development planning and progress
+/docs/IMPLEMENTATION_PLAN.md
+/docs/IMPLEMENTATION_PROGRESS.md
+
+# Internal development and research tracking documents
+/docs/IMPLEMENTATION_PLAN.md
+/docs/IMPLEMENTATION_PROGRESS.md
+/docs/RESEARCH_DECISIONS.md
+
+# Individual stage execution reports
+/docs/stage*.md
+
+# Internal research and acquisition proposals
+/docs/acquisition_proposal_a6.md
+/docs/common_voice_acquisition_instructions.md
+/docs/e6_colab_finetune_proposal.md

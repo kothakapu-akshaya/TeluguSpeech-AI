@@ -1,0 +1,6 @@
+# Runtime dependencies. Exact versions verified in docs/reproducibility.md.
+numpy>=1.26,<3
+soundfile>=0.12,<1
+torch>=2.2
+transformers>=4.40
+huggingface-hub>=0.23

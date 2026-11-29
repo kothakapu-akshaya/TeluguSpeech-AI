@@ -1,0 +1,1393 @@
+{
+  "schema_version": 1,
+  "source": "backend/src/teluguspeech/data/languages.json (single canonical registry)",
+  "capability_fields": [
+    "advertised",
+    "implemented",
+    "runtime_verified",
+    "available",
+    "limitations"
+  ],
+  "pilot_verified_translation_targets": [
+    "as",
+    "bn",
+    "brx",
+    "doi",
+    "en",
+    "gu",
+    "hi",
+    "kn",
+    "kok",
+    "ks-arab",
+    "mai",
+    "ml",
+    "mni-mtei",
+    "mr",
+    "ne",
+    "or",
+    "pa",
+    "sa",
+    "sat",
+    "sd-arab",
+    "sd-deva",
+    "ta",
+    "ur"
+  ],
+  "notes": [
+    "runtime_verified means a local test or the F4 pilot actually exercised the capability; it can be true while implemented is false (pilot verified, application integration not built).",
+    "implemented means an application code path exists in this repository; available means users can exercise it today.",
+    "available reflects what the running application can use today, not future intent.",
+    "Pilot verification is not production service availability.",
+    "IndicXlit codes come from the official IndicXlit v1.0 README; the runtime remains deferred.",
+    "F7 enables production local translation for the eight pilot-verified targets; other advertised targets stay unavailable.",
+    "F8A enabled 15 additional target-script entries after functional validation; ks-deva and mni-beng remain unavailable because output used the alternative script.",
+    "F8B enabled 16 interface locales (English, Telugu, Hindi plus 13 machine-translated provisional dictionaries); no native-speaker review was performed.",
+    "F8B visual validation disabled Santali interface locale because Ol Chiki glyphs did not render; the dictionary remains available only as an external provisional artifact.",
+    "F8C enabled Tamil and Urdu interface locales; phonetic typing deferred after F6E.3 acceptance failure; IndicXlit codes corrected to official 2-letter identifiers."
+  ],
+  "languages": [
+    {
+      "id": "as",
+      "language_code": "as",
+      "english_name": "Assamese",
+      "native_name": "অসমীয়া",
+      "bcp47": "as-IN",
+      "script": {
+        "code": "Beng",
+        "name": "Bengali"
+      },
+      "direction": "ltr",
+      "indictrans2_tag": "asm_Beng",
+      "indicxlit_code": "as",
+      "capabilities": {
+        "asr": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No speech-recognition model or decoding path exists for this language."
+        },
+        "direct_typing": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": false,
+          "available": true,
+          "limitations": "Native Unicode text editing is available generically; this language's script was not specifically exercised in the F4 Unicode tests."
+        },
+        "phonetic_typing": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "Official IndicXlit v1.0 runtime code 'as' recorded; IndicXlit is deferred (F6E.3 acceptance failure). No candidate suggestions."
+        },
+        "translation": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "F8A functional validation passed for three synthetic sentences with correct target-script output on the pinned Indic-to-Indic checkpoint; no linguistic quality assessment and no production SLA."
+        },
+        "interface_localization": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "Complete 81-key dictionary; validated for key parity, placeholders, Unicode and script. Machine-translated from Telugu (provisional), no native-speaker review."
+        }
+      },
+      "localization_review": "machine_translated_provisional"
+    },
+    {
+      "id": "bn",
+      "language_code": "bn",
+      "english_name": "Bengali",
+      "native_name": "বাংলা",
+      "bcp47": "bn-IN",
+      "script": {
+        "code": "Beng",
+        "name": "Bengali"
+      },
+      "direction": "ltr",
+      "indictrans2_tag": "ben_Beng",
+      "indicxlit_code": "bn",
+      "capabilities": {
+        "asr": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No speech-recognition model or decoding path exists for this language."
+        },
+        "direct_typing": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "Native Unicode text editing in the standard editor; no phonetic conversion."
+        },
+        "phonetic_typing": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "Official IndicXlit v1.0 runtime code 'bn' recorded; IndicXlit is deferred (F6E.3 acceptance failure). No candidate suggestions."
+        },
+        "translation": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "F4 pilot verified local inference to this target with pinned IndicTrans2 checkpoints; F7 added a local translation service. Functional/Unicode checks only, no linguistic quality assessment."
+        },
+        "interface_localization": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "Complete 81-key dictionary; validated for key parity, placeholders, Unicode and script. Machine-translated from Telugu (provisional), no native-speaker review."
+        }
+      },
+      "localization_review": "machine_translated_provisional"
+    },
+    {
+      "id": "brx",
+      "language_code": "brx",
+      "english_name": "Bodo",
+      "native_name": "बड़ो",
+      "bcp47": "brx-IN",
+      "script": {
+        "code": "Deva",
+        "name": "Devanagari"
+      },
+      "direction": "ltr",
+      "indictrans2_tag": "brx_Deva",
+      "indicxlit_code": "brx",
+      "capabilities": {
+        "asr": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No speech-recognition model or decoding path exists for this language."
+        },
+        "direct_typing": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": false,
+          "available": true,
+          "limitations": "Native Unicode text editing is available generically; this language's script was not specifically exercised in the F4 Unicode tests."
+        },
+        "phonetic_typing": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "Official IndicXlit v1.0 runtime code 'brx' recorded; IndicXlit is deferred (F6E.3 acceptance failure). No candidate suggestions."
+        },
+        "translation": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "F8A functional validation passed for three synthetic sentences with correct target-script output on the pinned Indic-to-Indic checkpoint; no linguistic quality assessment and no production SLA."
+        },
+        "interface_localization": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No complete validated interface dictionary; English/Telugu/Hindi or another enabled locale remains available."
+        }
+      }
+    },
+    {
+      "id": "doi",
+      "language_code": "doi",
+      "english_name": "Dogri",
+      "native_name": "डोगरी",
+      "bcp47": "doi-IN",
+      "script": {
+        "code": "Deva",
+        "name": "Devanagari"
+      },
+      "direction": "ltr",
+      "indictrans2_tag": "doi_Deva",
+      "indicxlit_code": null,
+      "capabilities": {
+        "asr": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No speech-recognition model or decoding path exists for this language."
+        },
+        "direct_typing": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": false,
+          "available": true,
+          "limitations": "Native Unicode text editing is available generically; this language's script was not specifically exercised in the F4 Unicode tests."
+        },
+        "phonetic_typing": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "IndicXlit v1.0 does not support this language or script variant; phonetic typing unavailable."
+        },
+        "translation": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "F8A functional validation passed for three synthetic sentences with correct target-script output on the pinned Indic-to-Indic checkpoint; no linguistic quality assessment and no production SLA."
+        },
+        "interface_localization": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "Complete 81-key dictionary; validated for key parity, placeholders, Unicode and script. Machine-translated from Telugu (provisional), no native-speaker review."
+        }
+      },
+      "localization_review": "machine_translated_provisional"
+    },
+    {
+      "id": "gu",
+      "language_code": "gu",
+      "english_name": "Gujarati",
+      "native_name": "ગુજરાતી",
+      "bcp47": "gu-IN",
+      "script": {
+        "code": "Gujr",
+        "name": "Gujarati"
+      },
+      "direction": "ltr",
+      "indictrans2_tag": "guj_Gujr",
+      "indicxlit_code": "gu",
+      "capabilities": {
+        "asr": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No speech-recognition model or decoding path exists for this language."
+        },
+        "direct_typing": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": false,
+          "available": true,
+          "limitations": "Native Unicode text editing is available generically; this language's script was not specifically exercised in the F4 Unicode tests."
+        },
+        "phonetic_typing": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "Official IndicXlit v1.0 runtime code 'gu' recorded; IndicXlit is deferred (F6E.3 acceptance failure). No candidate suggestions."
+        },
+        "translation": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "F8A functional validation passed for three synthetic sentences with correct target-script output on the pinned Indic-to-Indic checkpoint; no linguistic quality assessment and no production SLA."
+        },
+        "interface_localization": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "Complete 81-key dictionary; validated for key parity, placeholders, Unicode and script. Machine-translated from Telugu (provisional), no native-speaker review."
+        }
+      },
+      "localization_review": "machine_translated_provisional"
+    },
+    {
+      "id": "hi",
+      "language_code": "hi",
+      "english_name": "Hindi",
+      "native_name": "हिन्दी",
+      "bcp47": "hi-IN",
+      "script": {
+        "code": "Deva",
+        "name": "Devanagari"
+      },
+      "direction": "ltr",
+      "indictrans2_tag": "hin_Deva",
+      "indicxlit_code": "hi",
+      "capabilities": {
+        "asr": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No speech-recognition model or decoding path exists for this language."
+        },
+        "direct_typing": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "Native Unicode text editing in the standard editor; no phonetic conversion."
+        },
+        "phonetic_typing": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "Official IndicXlit v1.0 runtime code 'hi' recorded; IndicXlit is deferred (F6E.3 acceptance failure). No candidate suggestions."
+        },
+        "translation": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "F4 pilot verified local inference to this target with pinned IndicTrans2 checkpoints; F7 added a local translation service. Functional/Unicode checks only, no linguistic quality assessment."
+        },
+        "interface_localization": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "Complete 81-key baseline dictionary retained from the existing application."
+        }
+      },
+      "localization_review": "existing_translation"
+    },
+    {
+      "id": "kn",
+      "language_code": "kn",
+      "english_name": "Kannada",
+      "native_name": "ಕನ್ನಡ",
+      "bcp47": "kn-IN",
+      "script": {
+        "code": "Knda",
+        "name": "Kannada"
+      },
+      "direction": "ltr",
+      "indictrans2_tag": "kan_Knda",
+      "indicxlit_code": "kn",
+      "capabilities": {
+        "asr": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No speech-recognition model or decoding path exists for this language."
+        },
+        "direct_typing": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "Native Unicode text editing in the standard editor; no phonetic conversion."
+        },
+        "phonetic_typing": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "Official IndicXlit v1.0 runtime code 'kn' recorded; IndicXlit is deferred (F6E.3 acceptance failure). No candidate suggestions."
+        },
+        "translation": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "F4 pilot verified local inference to this target with pinned IndicTrans2 checkpoints; F7 added a local translation service. Functional/Unicode checks only, no linguistic quality assessment."
+        },
+        "interface_localization": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "Complete 81-key dictionary; validated for key parity, placeholders, Unicode and script. Machine-translated from Telugu (provisional), no native-speaker review."
+        }
+      },
+      "localization_review": "machine_translated_provisional"
+    },
+    {
+      "id": "ks-arab",
+      "language_code": "ks",
+      "english_name": "Kashmiri (Arabic script)",
+      "native_name": "کٲشُر",
+      "bcp47": "ks-Arab-IN",
+      "script": {
+        "code": "Arab",
+        "name": "Arabic"
+      },
+      "direction": "rtl",
+      "indictrans2_tag": "kas_Arab",
+      "indicxlit_code": "ks",
+      "capabilities": {
+        "asr": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No speech-recognition model or decoding path exists for this language."
+        },
+        "direct_typing": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": false,
+          "available": true,
+          "limitations": "Native Unicode text editing is available generically; this language's script was not specifically exercised in the F4 Unicode tests."
+        },
+        "phonetic_typing": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "Official IndicXlit v1.0 runtime code 'ks' recorded; IndicXlit is deferred (F6E.3 acceptance failure). No candidate suggestions."
+        },
+        "translation": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "F8A functional validation passed for three synthetic sentences with correct target-script output on the pinned Indic-to-Indic checkpoint; no linguistic quality assessment and no production SLA."
+        },
+        "interface_localization": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "Complete 81-key dictionary; validated for key parity, placeholders, Unicode and script. Machine-translated from Telugu (provisional), no native-speaker review."
+        }
+      },
+      "localization_review": "machine_translated_provisional"
+    },
+    {
+      "id": "ks-deva",
+      "language_code": "ks",
+      "english_name": "Kashmiri (Devanagari script)",
+      "native_name": "कश्मीरी",
+      "bcp47": "ks-Deva-IN",
+      "script": {
+        "code": "Deva",
+        "name": "Devanagari"
+      },
+      "direction": "ltr",
+      "indictrans2_tag": "kas_Deva",
+      "indicxlit_code": "ks",
+      "capabilities": {
+        "asr": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No speech-recognition model or decoding path exists for this language."
+        },
+        "direct_typing": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": false,
+          "available": true,
+          "limitations": "Native Unicode text editing is available generically; this language's script was not specifically exercised in the F4 Unicode tests."
+        },
+        "phonetic_typing": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "Official IndicXlit v1.0 runtime code 'ks' recorded; IndicXlit is deferred (F6E.3 acceptance failure). No candidate suggestions."
+        },
+        "translation": {
+          "advertised": true,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "Advertised by IndicTrans2 tags but F8A script validation failed: the model produced the alternative script. Kept unavailable until separately validated."
+        },
+        "interface_localization": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No complete validated interface dictionary; English/Telugu/Hindi or another enabled locale remains available."
+        }
+      }
+    },
+    {
+      "id": "kok",
+      "language_code": "kok",
+      "english_name": "Konkani",
+      "native_name": "कोंकणी",
+      "bcp47": "kok-IN",
+      "script": {
+        "code": "Deva",
+        "name": "Devanagari"
+      },
+      "direction": "ltr",
+      "indictrans2_tag": "gom_Deva",
+      "indicxlit_code": "gom",
+      "capabilities": {
+        "asr": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No speech-recognition model or decoding path exists for this language."
+        },
+        "direct_typing": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": false,
+          "available": true,
+          "limitations": "Native Unicode text editing is available generically; this language's script was not specifically exercised in the F4 Unicode tests."
+        },
+        "phonetic_typing": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "Official IndicXlit v1.0 runtime code 'gom' recorded; IndicXlit is deferred (F6E.3 acceptance failure). No candidate suggestions."
+        },
+        "translation": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "F8A functional validation passed for three synthetic sentences with correct target-script output on the pinned Indic-to-Indic checkpoint; no linguistic quality assessment and no production SLA."
+        },
+        "interface_localization": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No complete validated interface dictionary; English/Telugu/Hindi or another enabled locale remains available."
+        }
+      }
+    },
+    {
+      "id": "mai",
+      "language_code": "mai",
+      "english_name": "Maithili",
+      "native_name": "मैथिली",
+      "bcp47": "mai-IN",
+      "script": {
+        "code": "Deva",
+        "name": "Devanagari"
+      },
+      "direction": "ltr",
+      "indictrans2_tag": "mai_Deva",
+      "indicxlit_code": "mai",
+      "capabilities": {
+        "asr": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No speech-recognition model or decoding path exists for this language."
+        },
+        "direct_typing": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": false,
+          "available": true,
+          "limitations": "Native Unicode text editing is available generically; this language's script was not specifically exercised in the F4 Unicode tests."
+        },
+        "phonetic_typing": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "Official IndicXlit v1.0 runtime code 'mai' recorded; IndicXlit is deferred (F6E.3 acceptance failure). No candidate suggestions."
+        },
+        "translation": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "F8A functional validation passed for three synthetic sentences with correct target-script output on the pinned Indic-to-Indic checkpoint; no linguistic quality assessment and no production SLA."
+        },
+        "interface_localization": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "Complete 81-key dictionary; validated for key parity, placeholders, Unicode and script. Machine-translated from Telugu (provisional), no native-speaker review."
+        }
+      },
+      "localization_review": "machine_translated_provisional"
+    },
+    {
+      "id": "ml",
+      "language_code": "ml",
+      "english_name": "Malayalam",
+      "native_name": "മലയാളം",
+      "bcp47": "ml-IN",
+      "script": {
+        "code": "Mlym",
+        "name": "Malayalam"
+      },
+      "direction": "ltr",
+      "indictrans2_tag": "mal_Mlym",
+      "indicxlit_code": "ml",
+      "capabilities": {
+        "asr": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No speech-recognition model or decoding path exists for this language."
+        },
+        "direct_typing": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "Native Unicode text editing in the standard editor; no phonetic conversion."
+        },
+        "phonetic_typing": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "Official IndicXlit v1.0 runtime code 'ml' recorded; IndicXlit is deferred (F6E.3 acceptance failure). No candidate suggestions."
+        },
+        "translation": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "F4 pilot verified local inference to this target with pinned IndicTrans2 checkpoints; F7 added a local translation service. Functional/Unicode checks only, no linguistic quality assessment."
+        },
+        "interface_localization": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "Complete 81-key dictionary; validated for key parity, placeholders, Unicode and script. Machine-translated from Telugu (provisional), no native-speaker review."
+        }
+      },
+      "localization_review": "machine_translated_provisional"
+    },
+    {
+      "id": "mni-beng",
+      "language_code": "mni",
+      "english_name": "Manipuri (Bengali script)",
+      "native_name": "মণিপুরী",
+      "bcp47": "mni-Beng-IN",
+      "script": {
+        "code": "Beng",
+        "name": "Bengali"
+      },
+      "direction": "ltr",
+      "indictrans2_tag": "mni_Beng",
+      "indicxlit_code": "mni",
+      "capabilities": {
+        "asr": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No speech-recognition model or decoding path exists for this language."
+        },
+        "direct_typing": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": false,
+          "available": true,
+          "limitations": "Native Unicode text editing is available generically; this language's script was not specifically exercised in the F4 Unicode tests."
+        },
+        "phonetic_typing": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "Official IndicXlit v1.0 runtime code 'mni' recorded; IndicXlit is deferred (F6E.3 acceptance failure). No candidate suggestions."
+        },
+        "translation": {
+          "advertised": true,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "Advertised by IndicTrans2 tags but F8A script validation failed: the model produced the alternative script. Kept unavailable until separately validated."
+        },
+        "interface_localization": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No complete validated interface dictionary; English/Telugu/Hindi or another enabled locale remains available."
+        }
+      }
+    },
+    {
+      "id": "mni-mtei",
+      "language_code": "mni",
+      "english_name": "Manipuri (Meitei Mayek script)",
+      "native_name": "ꯃꯤꯇꯩꯂꯣꯟ",
+      "bcp47": "mni-Mtei-IN",
+      "script": {
+        "code": "Mtei",
+        "name": "Meitei Mayek"
+      },
+      "direction": "ltr",
+      "indictrans2_tag": "mni_Mtei",
+      "indicxlit_code": "mni",
+      "capabilities": {
+        "asr": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No speech-recognition model or decoding path exists for this language."
+        },
+        "direct_typing": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": false,
+          "available": true,
+          "limitations": "Native Unicode text editing is available generically; this language's script was not specifically exercised in the F4 Unicode tests."
+        },
+        "phonetic_typing": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "Official IndicXlit v1.0 runtime code 'mni' recorded; IndicXlit is deferred (F6E.3 acceptance failure). No candidate suggestions."
+        },
+        "translation": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "F8A functional validation passed for three synthetic sentences with correct target-script output on the pinned Indic-to-Indic checkpoint; no linguistic quality assessment and no production SLA."
+        },
+        "interface_localization": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No complete validated interface dictionary; English/Telugu/Hindi or another enabled locale remains available."
+        }
+      }
+    },
+    {
+      "id": "mr",
+      "language_code": "mr",
+      "english_name": "Marathi",
+      "native_name": "मराठी",
+      "bcp47": "mr-IN",
+      "script": {
+        "code": "Deva",
+        "name": "Devanagari"
+      },
+      "direction": "ltr",
+      "indictrans2_tag": "mar_Deva",
+      "indicxlit_code": "mr",
+      "capabilities": {
+        "asr": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No speech-recognition model or decoding path exists for this language."
+        },
+        "direct_typing": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "Native Unicode text editing in the standard editor; no phonetic conversion."
+        },
+        "phonetic_typing": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "Official IndicXlit v1.0 runtime code 'mr' recorded; IndicXlit is deferred (F6E.3 acceptance failure). No candidate suggestions."
+        },
+        "translation": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "F4 pilot verified local inference to this target with pinned IndicTrans2 checkpoints; F7 added a local translation service. Functional/Unicode checks only, no linguistic quality assessment."
+        },
+        "interface_localization": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No complete validated interface dictionary; English/Telugu/Hindi or another enabled locale remains available."
+        }
+      }
+    },
+    {
+      "id": "ne",
+      "language_code": "ne",
+      "english_name": "Nepali",
+      "native_name": "नेपाली",
+      "bcp47": "ne-IN",
+      "script": {
+        "code": "Deva",
+        "name": "Devanagari"
+      },
+      "direction": "ltr",
+      "indictrans2_tag": "npi_Deva",
+      "indicxlit_code": "ne",
+      "capabilities": {
+        "asr": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No speech-recognition model or decoding path exists for this language."
+        },
+        "direct_typing": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": false,
+          "available": true,
+          "limitations": "Native Unicode text editing is available generically; this language's script was not specifically exercised in the F4 Unicode tests."
+        },
+        "phonetic_typing": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "Official IndicXlit v1.0 runtime code 'ne' recorded; IndicXlit is deferred (F6E.3 acceptance failure). No candidate suggestions."
+        },
+        "translation": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "F8A functional validation passed for three synthetic sentences with correct target-script output on the pinned Indic-to-Indic checkpoint; no linguistic quality assessment and no production SLA."
+        },
+        "interface_localization": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "Complete 81-key dictionary; validated for key parity, placeholders, Unicode and script. Machine-translated from Telugu (provisional), no native-speaker review."
+        }
+      },
+      "localization_review": "machine_translated_provisional"
+    },
+    {
+      "id": "or",
+      "language_code": "or",
+      "english_name": "Odia",
+      "native_name": "ଓଡ଼ିଆ",
+      "bcp47": "or-IN",
+      "script": {
+        "code": "Orya",
+        "name": "Odia"
+      },
+      "direction": "ltr",
+      "indictrans2_tag": "ory_Orya",
+      "indicxlit_code": "or",
+      "capabilities": {
+        "asr": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No speech-recognition model or decoding path exists for this language."
+        },
+        "direct_typing": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": false,
+          "available": true,
+          "limitations": "Native Unicode text editing is available generically; this language's script was not specifically exercised in the F4 Unicode tests."
+        },
+        "phonetic_typing": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "Official IndicXlit v1.0 runtime code 'or' recorded; IndicXlit is deferred (F6E.3 acceptance failure). No candidate suggestions."
+        },
+        "translation": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "F8A functional validation passed for three synthetic sentences with correct target-script output on the pinned Indic-to-Indic checkpoint; no linguistic quality assessment and no production SLA."
+        },
+        "interface_localization": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No complete validated interface dictionary; English/Telugu/Hindi or another enabled locale remains available."
+        }
+      }
+    },
+    {
+      "id": "pa",
+      "language_code": "pa",
+      "english_name": "Punjabi",
+      "native_name": "ਪੰਜਾਬੀ",
+      "bcp47": "pa-IN",
+      "script": {
+        "code": "Guru",
+        "name": "Gurmukhi"
+      },
+      "direction": "ltr",
+      "indictrans2_tag": "pan_Guru",
+      "indicxlit_code": "pa",
+      "capabilities": {
+        "asr": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No speech-recognition model or decoding path exists for this language."
+        },
+        "direct_typing": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": false,
+          "available": true,
+          "limitations": "Native Unicode text editing is available generically; this language's script was not specifically exercised in the F4 Unicode tests."
+        },
+        "phonetic_typing": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "Official IndicXlit v1.0 runtime code 'pa' recorded; IndicXlit is deferred (F6E.3 acceptance failure). No candidate suggestions."
+        },
+        "translation": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "F8A functional validation passed for three synthetic sentences with correct target-script output on the pinned Indic-to-Indic checkpoint; no linguistic quality assessment and no production SLA."
+        },
+        "interface_localization": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "Complete 81-key dictionary; validated for key parity, placeholders, Unicode and script. Machine-translated from Telugu (provisional), no native-speaker review."
+        }
+      },
+      "localization_review": "machine_translated_provisional"
+    },
+    {
+      "id": "sa",
+      "language_code": "sa",
+      "english_name": "Sanskrit",
+      "native_name": "संस्कृतम्",
+      "bcp47": "sa-IN",
+      "script": {
+        "code": "Deva",
+        "name": "Devanagari"
+      },
+      "direction": "ltr",
+      "indictrans2_tag": "san_Deva",
+      "indicxlit_code": "sa",
+      "capabilities": {
+        "asr": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No speech-recognition model or decoding path exists for this language."
+        },
+        "direct_typing": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": false,
+          "available": true,
+          "limitations": "Native Unicode text editing is available generically; this language's script was not specifically exercised in the F4 Unicode tests."
+        },
+        "phonetic_typing": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "Official IndicXlit v1.0 runtime code 'sa' recorded; IndicXlit is deferred (F6E.3 acceptance failure). No candidate suggestions."
+        },
+        "translation": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "F8A functional validation passed for three synthetic sentences with correct target-script output on the pinned Indic-to-Indic checkpoint; no linguistic quality assessment and no production SLA."
+        },
+        "interface_localization": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "Complete 81-key dictionary; validated for key parity, placeholders, Unicode and script. Machine-translated from Telugu (provisional), no native-speaker review."
+        }
+      },
+      "localization_review": "machine_translated_provisional"
+    },
+    {
+      "id": "sat",
+      "language_code": "sat",
+      "english_name": "Santali",
+      "native_name": "ᱥᱟᱱᱛᱟᱲᱤ",
+      "bcp47": "sat-Olck-IN",
+      "script": {
+        "code": "Olck",
+        "name": "Ol Chiki"
+      },
+      "direction": "ltr",
+      "indictrans2_tag": "sat_Olck",
+      "indicxlit_code": null,
+      "capabilities": {
+        "asr": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No speech-recognition model or decoding path exists for this language."
+        },
+        "direct_typing": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": false,
+          "available": true,
+          "limitations": "Native Unicode text editing is available generically; this language's script was not specifically exercised in the F4 Unicode tests."
+        },
+        "phonetic_typing": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "IndicXlit v1.0 does not support this language or script variant; phonetic typing unavailable."
+        },
+        "translation": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "F8A functional validation passed for three synthetic sentences with correct target-script output on the pinned Indic-to-Indic checkpoint; no linguistic quality assessment and no production SLA."
+        },
+        "interface_localization": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "Complete machine-translated dictionary exists as an external artifact, but headless visual validation showed missing Ol Chiki glyphs (no system font). Locale disabled; no font installation performed."
+        }
+      }
+    },
+    {
+      "id": "sd-arab",
+      "language_code": "sd",
+      "english_name": "Sindhi (Arabic script)",
+      "native_name": "سنڌي",
+      "bcp47": "sd-Arab-IN",
+      "script": {
+        "code": "Arab",
+        "name": "Arabic"
+      },
+      "direction": "rtl",
+      "indictrans2_tag": "snd_Arab",
+      "indicxlit_code": "sd",
+      "capabilities": {
+        "asr": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No speech-recognition model or decoding path exists for this language."
+        },
+        "direct_typing": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": false,
+          "available": true,
+          "limitations": "Native Unicode text editing is available generically; this language's script was not specifically exercised in the F4 Unicode tests."
+        },
+        "phonetic_typing": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "Official IndicXlit v1.0 runtime code 'sd' recorded; IndicXlit is deferred (F6E.3 acceptance failure). No candidate suggestions."
+        },
+        "translation": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "F8A functional validation passed for three synthetic sentences with correct target-script output on the pinned Indic-to-Indic checkpoint; no linguistic quality assessment and no production SLA."
+        },
+        "interface_localization": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No complete validated interface dictionary; English/Telugu/Hindi or another enabled locale remains available."
+        }
+      }
+    },
+    {
+      "id": "sd-deva",
+      "language_code": "sd",
+      "english_name": "Sindhi (Devanagari script)",
+      "native_name": "सिंधी",
+      "bcp47": "sd-Deva-IN",
+      "script": {
+        "code": "Deva",
+        "name": "Devanagari"
+      },
+      "direction": "ltr",
+      "indictrans2_tag": "snd_Deva",
+      "indicxlit_code": "sd",
+      "capabilities": {
+        "asr": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No speech-recognition model or decoding path exists for this language."
+        },
+        "direct_typing": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": false,
+          "available": true,
+          "limitations": "Native Unicode text editing is available generically; this language's script was not specifically exercised in the F4 Unicode tests."
+        },
+        "phonetic_typing": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "Official IndicXlit v1.0 runtime code 'sd' recorded; IndicXlit is deferred (F6E.3 acceptance failure). No candidate suggestions."
+        },
+        "translation": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "F8A functional validation passed for three synthetic sentences with correct target-script output on the pinned Indic-to-Indic checkpoint; no linguistic quality assessment and no production SLA."
+        },
+        "interface_localization": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "Complete 81-key dictionary; validated for key parity, placeholders, Unicode and script. Machine-translated from Telugu (provisional), no native-speaker review."
+        }
+      },
+      "localization_review": "machine_translated_provisional"
+    },
+    {
+      "id": "ta",
+      "language_code": "ta",
+      "english_name": "Tamil",
+      "native_name": "தமிழ்",
+      "bcp47": "ta-IN",
+      "script": {
+        "code": "Taml",
+        "name": "Tamil"
+      },
+      "direction": "ltr",
+      "indictrans2_tag": "tam_Taml",
+      "indicxlit_code": "ta",
+      "capabilities": {
+        "asr": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No speech-recognition model or decoding path exists for this language."
+        },
+        "direct_typing": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "Native Unicode text editing in the standard editor; no phonetic conversion."
+        },
+        "phonetic_typing": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "Official IndicXlit v1.0 runtime code 'ta' recorded; IndicXlit is deferred (F6E.3 acceptance failure). No candidate suggestions."
+        },
+        "translation": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "F4 pilot verified local inference to this target with pinned IndicTrans2 checkpoints; F7 added a local translation service. Functional/Unicode checks only, no linguistic quality assessment."
+        },
+        "interface_localization": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "Complete 81-key machine-generated dictionary, structurally validated; provisional, not native-reviewed."
+        }
+      },
+      "localization_review": "machine_translated_provisional"
+    },
+    {
+      "id": "te",
+      "language_code": "te",
+      "english_name": "Telugu",
+      "native_name": "తెలుగు",
+      "bcp47": "te-IN",
+      "script": {
+        "code": "Telu",
+        "name": "Telugu"
+      },
+      "direction": "ltr",
+      "indictrans2_tag": "tel_Telu",
+      "indicxlit_code": "te",
+      "capabilities": {
+        "asr": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "Only Telugu ASR is implemented and validated."
+        },
+        "direct_typing": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "Native Unicode text editing in the standard editor; no phonetic conversion."
+        },
+        "phonetic_typing": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "Official IndicXlit v1.0 runtime code 'te' recorded; IndicXlit is deferred (F6E.3 acceptance failure). No candidate suggestions."
+        },
+        "translation": {
+          "advertised": true,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "Advertised by IndicTrans2 model tags but not exercised in the F4 pilot. No production translation service is integrated."
+        },
+        "interface_localization": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "Complete 81-key baseline dictionary retained from the existing application."
+        }
+      },
+      "localization_review": "existing_translation"
+    },
+    {
+      "id": "ur",
+      "language_code": "ur",
+      "english_name": "Urdu",
+      "native_name": "اردو",
+      "bcp47": "ur-IN",
+      "script": {
+        "code": "Arab",
+        "name": "Arabic"
+      },
+      "direction": "rtl",
+      "indictrans2_tag": "urd_Arab",
+      "indicxlit_code": "ur",
+      "capabilities": {
+        "asr": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No speech-recognition model or decoding path exists for this language."
+        },
+        "direct_typing": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "Native Unicode text editing in the standard editor; no phonetic conversion."
+        },
+        "phonetic_typing": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "Official IndicXlit v1.0 runtime code 'ur' recorded; IndicXlit is deferred (F6E.3 acceptance failure). No candidate suggestions."
+        },
+        "translation": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "F4 pilot verified local inference to this target with pinned IndicTrans2 checkpoints; F7 added a local translation service. Functional/Unicode checks only, no linguistic quality assessment."
+        },
+        "interface_localization": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "Complete 81-key machine-generated dictionary, structurally validated; provisional, not native-reviewed."
+        }
+      },
+      "localization_review": "machine_translated_provisional"
+    },
+    {
+      "id": "en",
+      "language_code": "en",
+      "english_name": "English",
+      "native_name": "English",
+      "bcp47": "en",
+      "script": {
+        "code": "Latn",
+        "name": "Latin"
+      },
+      "direction": "ltr",
+      "indictrans2_tag": "eng_Latn",
+      "indicxlit_code": null,
+      "capabilities": {
+        "asr": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "No speech-recognition model or decoding path exists for this language."
+        },
+        "direct_typing": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "Native Unicode text editing in the standard editor; no phonetic conversion."
+        },
+        "phonetic_typing": {
+          "advertised": false,
+          "implemented": false,
+          "runtime_verified": false,
+          "available": false,
+          "limitations": "IndicXlit v1.0 does not support this language or script variant; phonetic typing unavailable."
+        },
+        "translation": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "F4 pilot verified local inference to this target with pinned IndicTrans2 checkpoints; F7 added a local translation service. Functional/Unicode checks only, no linguistic quality assessment."
+        },
+        "interface_localization": {
+          "advertised": true,
+          "implemented": true,
+          "runtime_verified": true,
+          "available": true,
+          "limitations": "Complete 81-key baseline dictionary retained from the existing application."
+        }
+      },
+      "localization_review": "existing_translation"
+    }
+  ]
+}

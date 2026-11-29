@@ -1,0 +1,38 @@
+{
+  "stage": "F8C",
+  "decision": "defer_neural_phonetic_typing",
+  "model": {
+    "name": "AI4Bharat IndicXlit v1.0 Roman-to-Indic",
+    "format": "safetensors",
+    "parameters": 11487748,
+    "tensors": 267
+  },
+  "results": {
+    "lexicon": {"top1": 0.1404, "top3": 0.2105},
+    "greedy": {"top1": 0.544},
+    "beam_f6e2": {"top1": 0.491, "top3": 0.719},
+    "beam_f6e3_corrected": {
+      "top1": 0.544, "top1_count": 31, "top3": 0.719, "top3_count": 41,
+      "cases": 57, "warm_median_ms": 758.2, "warm_p95_ms": 901.4,
+      "max_ms": 1272.6, "peak_rss_mib": 315.1, "original_retention": 1.0
+    }
+  },
+  "acceptance_targets": {
+    "top1_min": 0.60, "top3_min": 0.80, "p95_ms_max": 200, "rss_mib_max": 1024
+  },
+  "acceptance_pass": false,
+  "limitations": [
+    "synthetic benchmark development-exposed, not blind",
+    "full held-out evaluation not completed",
+    "official inference parity unverified",
+    "batched/unbatched numerical agreement unverified",
+    "results do not establish official IndicXlit engine quality"
+  ],
+  "interface_localization": {
+    "canonical_key_count": 81,
+    "enabled_locales": 17,
+    "newly_enabled": ["ta", "ur"],
+    "unavailable": ["ks-deva", "mni-beng", "sat", "brx", "kok", "mni-mtei", "mr", "or", "sd-arab"],
+    "method": "machine_translated_provisional_not_native_reviewed"
+  }
+}

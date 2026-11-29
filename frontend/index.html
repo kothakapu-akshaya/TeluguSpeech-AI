@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0c111b" />
+    <title>TeluguSpeech-AI — Robust Telugu Speech Recognition</title>
+    <script>
+      try {
+        const theme = localStorage.getItem("teluguspeech-theme");
+        const language = localStorage.getItem("teluguspeech-language");
+        if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+        if (language === "te" || language === "hi" || language === "en") {
+          document.documentElement.lang = language;
+        }
+      } catch {
+        // The app initializes with its default dark, English preferences.
+      }
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

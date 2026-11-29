@@ -1,0 +1,105 @@
+{
+  "experiment": "E6 LoRA fine-tuning pilot",
+  "status": "completed",
+  "date": "2026-11-26",
+  "outcome": "E6 pilot experimentation completed successfully and demonstrated modest improvements in WER and CER, but did not meet the predefined 2 percentage-point WER improvement threshold. The pretrained model is therefore retained as the application default.",
+  "model": {
+    "model_id": "vasista22/whisper-telugu-small",
+    "revision": "717212f9c4c16a78a86ddcb98f93c7f73ef8a5cc",
+    "selection": "pretrained retained as application default"
+  },
+  "exposure": "model-associated (SLR66 listed as evaluation data in model card); dev results are model-development evidence, not final held-out test results",
+  "aggregate_metrics": {
+    "wer": {
+      "baseline_percent": 24.142422926617453,
+      "adapted_percent": 23.49109856708641,
+      "delta_percentage_points": -0.6513243595310442,
+      "baseline_errors": 556,
+      "adapted_errors": 541,
+      "reference_words": 2303,
+      "meets_2pp_threshold": false
+    },
+    "cer": {
+      "baseline_percent": 4.422909678220897,
+      "adapted_percent": 4.199279413591751,
+      "delta_percentage_points": -0.22363026462914604,
+      "baseline_errors": 712,
+      "adapted_errors": 676,
+      "reference_characters": 16098
+    },
+    "dev_utterances": 470,
+    "potentially_truncated": {
+      "baseline": 63,
+      "adapted": 64
+    },
+    "runtime_seconds": {
+      "baseline_eval": 241.1785451259998,
+      "adapted_eval": 276.53811608399974,
+      "training": 157.88413424500004
+    }
+  },
+  "training": {
+    "train_samples": 500,
+    "dev_samples": 470,
+    "epochs": 1,
+    "optimizer_steps": 32,
+    "skipped_updates": 0,
+    "training_loss": 0.20490756863728166,
+    "max_weight_change": 0.0016472776187583804,
+    "changed_adapter_tensors": 288,
+    "gradient_checks": {
+      "steps": 32,
+      "all_finite": true,
+      "nonzero_counts": [144, 288]
+    },
+    "peak_gpu": {
+      "allocated_gib": 2.4581336975097656,
+      "reserved_gib": 4.203125
+    }
+  },
+  "configuration": {
+    "method": "LoRA (PEFT)",
+    "lora_r": 8,
+    "lora_alpha": 16,
+    "lora_dropout": 0.05,
+    "lora_targets": ["q_proj", "v_proj", "k_proj", "out_proj"],
+    "learning_rate": 0.0001,
+    "lr_scheduler": "linear",
+    "warmup_steps": 3,
+    "batch_size": 8,
+    "gradient_accumulation": 2,
+    "fp16": true,
+    "seed": 42,
+    "sampling": "seeded random (seed=42) from 3531 SLR66 train rows",
+    "sentence_overlap_train_dev": 0
+  },
+  "environment_versions": {
+    "torch": "2.14.1+cu130",
+    "transformers": "5.22.1",
+    "peft": "0.21.2",
+    "accelerate": "1.15.0",
+    "datasets": "4.8.5",
+    "jiwer": "4.0.0",
+    "numpy": "2.4.6",
+    "scipy": "1.16.3",
+    "soundfile": "0.14.0"
+  },
+  "reload_verification": {
+    "exact_tensor_parity": true,
+    "tensors": 288,
+    "processor_verified": true,
+    "cpu_forward_loss": 0.11717337369918823
+  },
+  "artifact_checksums": {
+    "results_zip": "6f5126be8b90b7d842cdf9f4db1dfadb75b3730a93461e789a5962bc8983b7e3",
+    "training_log.json": "006e963238ef3df19836dc0fca51452a26e8ecb4479608a47c023be5b792d2ce",
+    "baseline_dev_eval.json": "9f04daea1deb9304201b41779409758418da959ea5ddb0303c9571ad3670e7f0",
+    "adapted_dev_eval.json": "4e61f1d6dd0d97029734de1802dea7f5984a58d7e2919ec658f54a14825c739a",
+    "comparison.json": "c1e211de242cd9fe5c7e2ca3b67de9839764ac81f423f5bbc8a681ada26aef15",
+    "reload_verification.json": "c2d9944956cd8877804357b26e84a888107c57d55d6a0e53affbecce2b0b8db5",
+    "selection_record.json": "d15f3a2867fbf743357601ede4873db828e893ec6fb802cffa8e69b20a5dcc58",
+    "executed_notebook": "e54f5772c083909d369134c8ca40ae141fd038913de784d8d0b4eee21c2733de"
+  },
+  "notes": "Repository-safe summary: aggregate metrics, configuration, environment versions and artifact checksums only. No raw transcripts, individual predictions, model weights, audio, or private archives are included. Full artifacts remain outside the repository under ~/TeluguSpeech-Experiments/e6/pilot/.",
+  "licensing": "CC BY-SA 4.0 (SLR66). Attribution required. Adapter redistribution is deferred pending licensing clarification."
+}

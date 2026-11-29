@@ -1,0 +1,26 @@
+{
+  "model": {
+    "model_id": "vasista22/whisper-telugu-small",
+    "revision": "717212f9c4c16a78a86ddcb98f93c7f73ef8a5cc",
+    "device": "cpu",
+    "dtype": "float32",
+    "local_files_only": true
+  },
+  "inference": {
+    "language": "te",
+    "task": "transcribe",
+    "num_beams": 1,
+    "max_new_tokens": 440,
+    "use_cache": true,
+    "target_sample_rate": 16000,
+    "on_truncation": "error"
+  },
+  "normalization": {
+    "unicode_form": "NFC",
+    "remove_zero_width": true,
+    "lowercase_latin": true,
+    "strip_punctuation": true,
+    "collapse_whitespace": true,
+    "cer_keep_spaces": false
+  }
+}

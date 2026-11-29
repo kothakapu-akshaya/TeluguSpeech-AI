@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="te">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TeluguSpeech-AI — Telugu Speech to Text</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --accent: #38bdf8;
+      --accent-2: #22d3ee;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --danger: #f87171;
+      --ok: #34d399;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans Telugu", "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: radial-gradient(1200px 600px at 20% -10%, #1e3a8a33, transparent),
+                  radial-gradient(900px 500px at 100% 0%, #0ea5e922, transparent),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+    .card {
+      width: 100%;
+      max-width: 760px;
+      background: var(--card);
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.35);
+    }
+    h1 { margin: 0 0 4px; font-size: 1.7rem; }
+    .subtitle { color: var(--muted); margin: 0 0 20px; font-size: 0.95rem; }
+    label { display: block; font-weight: 600; margin: 14px 0 6px; }
+    .drop {
+      border: 2px dashed #475569;
+      border-radius: 12px;
+      padding: 22px;
+      text-align: center;
+      background: #0f172a55;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .drop:hover { border-color: var(--accent); background: #0ea5e911; }
+    input[type=file] { width: 100%; }
+    .hint { color: var(--muted); font-size: 0.85rem; margin-top: 6px; }
+    .actions { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
+    button {
+      border: 0; border-radius: 10px; padding: 10px 16px; font-size: 1rem;
+      cursor: pointer; font-weight: 600;
+    }
+    .primary { background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #0f172a; }
+    .primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .secondary { background: #334155; color: var(--text); }
+    .secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+    .status { margin-top: 14px; min-height: 22px; font-size: 0.95rem; }
+    .status.error { color: var(--danger); }
+    .status.ok { color: var(--ok); }
+    .result { margin-top: 18px; }
+    textarea {
+      width: 100%; min-height: 140px; border-radius: 10px; border: 1px solid #475569;
+      background: #0f172a; color: var(--text); padding: 12px; font-size: 1.05rem;
+      line-height: 1.6; resize: vertical;
+    }
+    .meta { color: var(--muted); font-size: 0.85rem; margin-top: 8px; display: flex; gap: 14px; flex-wrap: wrap; }
+    .spinner {
+      display: none; width: 18px; height: 18px; border: 3px solid #475569;
+      border-top-color: var(--accent); border-radius: 50%;
+      animation: spin 0.8s linear infinite; vertical-align: middle; margin-right: 8px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading .spinner { display: inline-block; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>TeluguSpeech-AI</h1>
+    <p class="subtitle">Telugu speech to text (CPU, offline model). Upload a short audio clip to transcribe.</p>
+
+    <form id="uploadForm">
+      <label for="audio">Audio file</label>
+      <div class="drop">
+        <input type="file" id="audio" name="audio" accept=".wav,.mp3,.flac,.ogg,.m4a" required />
+        <div class="hint">Supported: WAV, MP3, FLAC, OGG, M4A — up to 15 MB. Short clips (≤ 20 s) transcribe fastest.</div>
+      </div>
+
+      <div class="actions">
+        <button type="submit" class="primary" id="transcribeBtn">
+          <span class="spinner" id="spinner"></span>Transcribe
+        </button>
+        <button type="button" class="secondary" id="downloadBtn" disabled>Download .txt</button>
+      </div>
+    </form>
+
+    <div class="status" id="status"></div>
+
+    <div class="result">
+      <label for="transcript">Transcription (editable)</label>
+      <textarea id="transcript" placeholder="Transcript will appear here..."></textarea>
+      <div class="meta" id="meta"></div>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('uploadForm');
+    const btn = document.getElementById('transcribeBtn');
+    const spinner = document.getElementById('spinner');
+    const status = document.getElementById('status');
+    const transcript = document.getElementById('transcript');
+    const meta = document.getElementById('meta');
+    const downloadBtn = document.getElementById('downloadBtn');
+
+    function setStatus(msg, kind) {
+      status.textContent = msg;
+      status.className = 'status ' + (kind || '');
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const fileInput = document.getElementById('audio');
+      if (!fileInput.files.length) { setStatus('Please choose an audio file.', 'error'); return; }
+
+      btn.disabled = true;
+      btn.classList.add('loading');
+      setStatus('Transcribing… this may take a while on CPU.', '');
+      meta.textContent = '';
+      transcript.value = '';
+
+      const data = new FormData();
+      data.append('audio', fileInput.files[0]);
+
+      try {
+        const res = await fetch('/transcribe', { method: 'POST', body: data });
+        const json = await res.json();
+        if (!res.ok) {
+          setStatus(json.error || 'Transcription failed.', 'error');
+          return;
+        }
+        transcript.value = json.transcript || '';
+        const parts = [];
+        if (json.audio_duration_s != null) parts.push('Audio: ' + json.audio_duration_s + ' s');
+        if (json.processing_time_s != null) parts.push('Time: ' + json.processing_time_s + ' s');
+        if (json.real_time_factor != null) parts.push('RTF: ' + json.real_time_factor);
+        if (json.truncated) parts.push('WARNING: output may be truncated');
+        meta.textContent = parts.join('  ·  ');
+        setStatus('Done.', 'ok');
+        downloadBtn.disabled = !transcript.value;
+      } catch (err) {
+        setStatus('Request failed: ' + err, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.classList.remove('loading');
+      }
+    });
+
+    downloadBtn.addEventListener('click', () => {
+      const blob = new Blob([transcript.value], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'transcript.txt';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>
+PY

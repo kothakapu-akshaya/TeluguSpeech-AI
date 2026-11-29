@@ -1,0 +1,71 @@
+{
+  "mode": "gpu_smoke_test",
+  "status": "smoke_test_passed",
+  "model_id": "vasista22/whisper-telugu-small",
+  "revision": "717212f9c4c16a78a86ddcb98f93c7f73ef8a5cc",
+  "gpu": "Tesla T4",
+  "torch_version": "2.14.1+cu130",
+  "dataset_size": 16,
+  "global_steps": 2,
+  "training_loss": 1.1377976536750793,
+  "loss_history": [
+    1.234131097793579,
+    1.0414642095565796
+  ],
+  "gradient_validation": [
+    {
+      "step": 1,
+      "gradient_tensors": 288,
+      "finite": true,
+      "nonzero": true
+    },
+    {
+      "step": 2,
+      "gradient_tensors": 288,
+      "finite": true,
+      "nonzero": true
+    }
+  ],
+  "trainable_parameters": 1769472,
+  "trainable_tensors": 288,
+  "changed_trainable_tensors": 288,
+  "max_weight_change": 0.0020013516768813133,
+  "elapsed_seconds": 15.190554150999787,
+  "peak_gpu_allocated_gib": 1.2215938568115234,
+  "peak_gpu_reserved_gib": 1.345703125,
+  "train_result": {
+    "train_runtime": 14.3541,
+    "train_samples_per_second": 0.557,
+    "train_steps_per_second": 0.139,
+    "total_flos": 2329067520000000.0,
+    "train_loss": 1.1377976536750793,
+    "epoch": 0.5
+  },
+  "config": {
+    "lora_r": 8,
+    "lora_alpha": 16,
+    "lora_dropout": 0.05,
+    "lora_targets": [
+      "q_proj",
+      "v_proj",
+      "k_proj",
+      "out_proj"
+    ],
+    "learning_rate": 0.001,
+    "batch_size": 2,
+    "gradient_accumulation": 2,
+    "max_steps": 2,
+    "warmup_steps": 0,
+    "fp16": true,
+    "seed": 42
+  },
+  "reload_validation": {
+    "status": "passed",
+    "matched_adapter_tensors": 288,
+    "exact_weight_parity": true,
+    "processor_reload": true,
+    "finite_forward_loss": true,
+    "forward_loss": 0.0009125937358476222,
+    "forward_device": "cpu"
+  }
+}
