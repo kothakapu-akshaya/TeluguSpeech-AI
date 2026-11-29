@@ -75,7 +75,7 @@ export function UploadForm({ formats, loading, onSubmit, t }: Props) {
 
   return (
     <form className="upload-form" id="uploadForm" onSubmit={handleSubmit} noValidate>
-      <label className="field-label" htmlFor="audio">{t("audioLabel")}</label>
+      <label className="visually-hidden" htmlFor="audio">{t("audioLabel")}</label>
       <div
         className={`drop-zone${dragging ? " is-dragging" : ""}`}
         onDragEnter={(event) => {
@@ -123,7 +123,7 @@ export function UploadForm({ formats, loading, onSubmit, t }: Props) {
           <div className="selected-file" aria-live="polite">
             <span className="file-indicator" aria-hidden="true">♪</span>
             <span className="file-details">
-              <strong>{selectedFile.name}</strong>
+              <strong dir="auto">{selectedFile.name}</strong>
               <small>{t("selectedFile")} · {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB</small>
             </span>
           </div>

@@ -7,6 +7,7 @@ export const dictionary: TranslationDictionary = {
   languageLabel: "ಇಂಟರ್ಫೇಸ್ ಭಾಷೆ",
   themeDark: "ಬೆಳಕಿನ ಥೀಮ್ಗೆ ಬದಲಾಯಿಸಿ",
   themeLight: "ಡಾರ್ಕ್ ಥೀಮ್ಗೆ ಬದಲಾಯಿಸಿ",
+  themeSystem: "ಸಿಸ್ಟಂ ಥೀಮ್ ಬಳಸಿ",
   introHeading: "ಭಾಷಣವನ್ನು ಪಠ್ಯಕ್ಕೆ ಪರಿವರ್ತಿಸಿ",
   introDescription: "ಆಡಿಯೋ ತುಣುಕನ್ನು ಅಪ್ಲೋಡ್ ಮಾಡಿ ಮತ್ತು ಮಾರ್ಪಡಿಸಬಹುದಾದ ಲಿಪ್ಯಂತರವನ್ನು ಪಡೆಯಿರಿ.",
   uploadHeading: "ಆಡಿಯೋ ಇನ್ಪುಟ್",

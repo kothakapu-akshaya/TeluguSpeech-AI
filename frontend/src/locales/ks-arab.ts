@@ -7,6 +7,7 @@ export const dictionary: TranslationDictionary = {
   languageLabel: "انٹرفیس زبان",
   themeDark: "لائٹ تھیمس منٛز بدلاو۔",
   themeLight: "ڈارک تھیمس منٛز بدلاو۔",
+  themeSystem: "سسٹم تھیم استعمال کریو",
   introHeading: "تقریر کریو متنس منٛز تبدیل۔",
   introDescription: "آڈیو کلپ اپ لوڈ کریو تہٕ اکھ قابل ترمیم نقل حٲصل کریو۔",
   uploadHeading: "آڈیو ان پٹ",

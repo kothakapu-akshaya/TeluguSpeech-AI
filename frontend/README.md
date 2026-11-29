@@ -7,7 +7,7 @@ Telugu speech recognition.
 
 The interface includes dynamic audio-format guidance, the existing 15 MB upload
 limit, editable Telugu transcripts, TXT download, copy, transcription metadata,
-and persisted light/dark theme and interface-language preferences. The original
+and persisted system/light/dark theme and interface-language preferences. The original
 Jinja interface remains available at `/classic`.
 
 From this directory:

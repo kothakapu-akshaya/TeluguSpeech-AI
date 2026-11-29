@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="system">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -9,12 +9,14 @@
       try {
         const theme = localStorage.getItem("teluguspeech-theme");
         const language = localStorage.getItem("teluguspeech-language");
-        if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme;
+        if (theme === "light" || theme === "dark" || theme === "system") {
+          document.documentElement.dataset.theme = theme;
+        }
         if (language === "te" || language === "hi" || language === "en") {
           document.documentElement.lang = language;
         }
       } catch {
-        // The app initializes with its default dark, English preferences.
+        // The app initializes with system theme and English preferences.
       }
     </script>
   </head>

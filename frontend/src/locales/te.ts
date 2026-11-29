@@ -7,6 +7,7 @@ export const dictionary: TranslationDictionary = {
   languageLabel: "ఇంటర్‌ఫేస్ భాష",
   themeDark: "లైట్ థీమ్‌కు మార్చండి",
   themeLight: "డార్క్ థీమ్‌కు మార్చండి",
+  themeSystem: "సిస్టమ్ థీమ్‌ను ఉపయోగించండి",
   introHeading: "ప్రసంగాన్ని వచనంగా మార్చండి",
   introDescription: "ఆడియో క్లిప్‌ను అప్‌లోడ్ చేసి, సవరించగల లిప్యంతరీకరణను పొందండి.",
   uploadHeading: "ఆడియో ఇన్‌పుట్",

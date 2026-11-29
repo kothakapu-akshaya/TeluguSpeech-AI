@@ -69,6 +69,16 @@ export function getLanguage(id: string): LanguageInfo | undefined {
   return BY_ID.get(id);
 }
 
+export function languageLabel(language: LanguageInfo, choices: LanguageInfo[] = LANGUAGES): string {
+  const englishName = language.english_name.replace(/\s+\([^)]*\)$/, "");
+  const hasScriptVariants =
+    choices.filter((choice) => choice.language_code === language.language_code).length > 1;
+  const script = hasScriptVariants ? ` · ${language.script.name}` : "";
+  return language.native_name === englishName
+    ? language.native_name
+    : `${language.native_name} (${englishName}${script})`;
+}
+
 export function directionFor(id: string): TextDirection {
   return getLanguage(id)?.direction ?? "ltr";
 }

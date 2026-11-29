@@ -10,9 +10,9 @@ import { StatusMessage } from "./components/StatusMessage";
 import { TranscriptPanel } from "./components/TranscriptPanel";
 import { MetaBar } from "./components/MetaBar";
 import { translate, type Language as InterfaceLanguage, type TranslationKey } from "./i18n";
-import { LANGUAGES, directionFor, getLanguage, langAttribute } from "./languages";
+import { LANGUAGES, directionFor, getLanguage, langAttribute, languageLabel } from "./languages";
 
-type Theme = "dark" | "light";
+type Theme = "dark" | "light" | "system";
 type TranscriptView = "normalized" | "original" | "translated";
 
 const THEME_STORAGE_KEY = "teluguspeech-theme";
@@ -57,7 +57,8 @@ function baseForView(state: TranscriptState, view: TranscriptView): string {
 }
 
 function initialTheme(): Theme {
-  return window.localStorage.getItem(THEME_STORAGE_KEY) === "light" ? "light" : "dark";
+  const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
+  return saved === "light" || saved === "dark" || saved === "system" ? saved : "system";
 }
 
 function BrandMark() {
@@ -80,6 +81,9 @@ function App() {
   const [theme, setTheme] = useState<Theme>(initialTheme);
   const [feedback, setFeedback] = useState<string | null>(null);
   const t = (key: TranslationKey) => translate(prefs.interfaceLanguage, key);
+  const nextTheme = theme === "system" ? "light" : theme === "light" ? "dark" : "system";
+  const themeActionKey: TranslationKey =
+    nextTheme === "light" ? "themeDark" : nextTheme === "dark" ? "themeLight" : "themeSystem";
 
   const { view } = transcriptState;
   const currentText = transcriptState.edits[view] ?? baseForView(transcriptState, view);
@@ -111,6 +115,16 @@ function App() {
   useEffect(() => {
     window.localStorage.setItem(THEME_STORAGE_KEY, theme);
     document.documentElement.dataset.theme = theme;
+    const updateThemeColor = () => {
+      const prefersLight = window.matchMedia?.("(prefers-color-scheme: light)").matches ?? false;
+      const color = theme === "light" || (theme === "system" && prefersLight) ? "#f1f5f8" : "#0c111b";
+      document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute("content", color);
+    };
+    updateThemeColor();
+    const colorScheme = window.matchMedia?.("(prefers-color-scheme: light)");
+    if (theme !== "system" || !colorScheme) return;
+    colorScheme.addEventListener("change", updateThemeColor);
+    return () => colorScheme.removeEventListener("change", updateThemeColor);
   }, [theme]);
 
   useEffect(() => {
@@ -187,12 +201,18 @@ function App() {
     }
   }
 
-  const errorMessage = error
-    ? `${t(ERROR_KEYS[error.code] ?? "genericError")}${error.requestId ? ` (request ${error.requestId})` : ""}`
-    : null;
-  const translationError = translation.error
-    ? `${translation.error.message}${translation.error.requestId ? ` (request ${translation.error.requestId})` : ""}`
-    : null;
+  const errorMessage = error ? (
+    <>
+      {t(ERROR_KEYS[error.code] ?? "genericError")}
+      {error.requestId && <> (<bdi dir="ltr">request {error.requestId}</bdi>)</>}
+    </>
+  ) : null;
+  const translationError = translation.error ? (
+    <>
+      {translation.error.message}
+      {translation.error.requestId && <> (<bdi dir="ltr">request {translation.error.requestId}</bdi>)</>}
+    </>
+  ) : null;
 
   return (
     <main className="page-shell">
@@ -202,7 +222,6 @@ function App() {
             <BrandMark />
             <div className="brand-copy">
               <h1>TeluguSpeech-AI</h1>
-              <p>{t("appSubtitle")}</p>
             </div>
           </div>
           <div className="header-controls">
@@ -217,11 +236,9 @@ function App() {
               }}
             >
               {LANGUAGES.filter((language) => language.capabilities.interface_localization.available).map(
-                (language) => (
-                  <option key={language.id} value={language.id}>
-                    {language.english_name === language.native_name
-                      ? language.native_name
-                      : `${language.native_name} (${language.english_name})`}
+                (language, _index, localizedLanguages) => (
+                  <option key={language.id} value={language.id} dir="auto">
+                    {languageLabel(language, localizedLanguages)}
                   </option>
                 ),
               )}
@@ -234,29 +251,27 @@ function App() {
               onChange={(event) => prefs.setTypingLanguage(event.target.value)}
             >
               {LANGUAGES.filter((language) => language.capabilities.direct_typing.available).map(
-                (language) => (
-                  <option key={language.id} value={language.id}>
-                    {language.native_name} ({language.english_name})
+                (language, _index, typingLanguages) => (
+                  <option key={language.id} value={language.id} dir="auto">
+                    {languageLabel(language, typingLanguages)}
                   </option>
                 ),
               )}
             </select>
-            <span className="typing-hint">{t("typingLanguageHint")}</span>
             <button
               className="theme-toggle"
               type="button"
-              aria-label={t(theme === "dark" ? "themeDark" : "themeLight")}
-              title={t(theme === "dark" ? "themeDark" : "themeLight")}
-              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              aria-label={t(themeActionKey)}
+              title={t(themeActionKey)}
+              onClick={() => setTheme(nextTheme)}
             >
-              <span aria-hidden="true">{theme === "dark" ? "☼" : "☾"}</span>
+              <span aria-hidden="true">{theme === "dark" ? "☾" : theme === "light" ? "☼" : "◐"}</span>
             </button>
           </div>
         </header>
 
         <div className="intro">
           <h2>{t("introHeading")}</h2>
-          <p className="intro-description">{t("introDescription")}</p>
         </div>
 
         <section className="upload-section" aria-labelledby="upload-heading">
@@ -285,7 +300,7 @@ function App() {
           <div className="translation-controls">
             <label htmlFor="translation-source">{t("sourceLanguageLabel")}</label>
             <select id="translation-source" className="language-select" value="te" disabled>
-              <option value="te">తెలుగు (Telugu)</option>
+              <option value="te" dir="auto">తెలుగు (Telugu)</option>
             </select>
             <label htmlFor="translation-target">{t("targetLanguageLabel")}</label>
             <select
@@ -295,8 +310,8 @@ function App() {
               onChange={(event) => prefs.setTranslationTarget(event.target.value)}
             >
               {availableTargets.map((language) => (
-                <option key={language.id} value={language.id}>
-                  {language.native_name} ({language.english_name})
+                <option key={language.id} value={language.id} dir="auto">
+                  {languageLabel(language, availableTargets)}
                 </option>
               ))}
             </select>
@@ -321,9 +336,15 @@ function App() {
           {translation.data && (
             <div className="translation-result">
               <p className="translation-labels">
-                {t("sourceLanguageLabel")}: {getLanguage(translation.data.source_language)?.native_name ?? translation.data.source_language}
+                {t("sourceLanguageLabel")}:{" "}
+                <bdi dir="auto">
+                  {getLanguage(translation.data.source_language)?.native_name ?? translation.data.source_language}
+                </bdi>
                 {" — "}
-                {t("targetLanguageLabel")}: {getLanguage(translation.data.target_language)?.native_name ?? translation.data.target_language}
+                {t("targetLanguageLabel")}:{" "}
+                <bdi dir="auto">
+                  {getLanguage(translation.data.target_language)?.native_name ?? translation.data.target_language}
+                </bdi>
               </p>
               {translation.data.model_id === "identity" && (
                 <p className="translation-note">{t("identityNote")}</p>

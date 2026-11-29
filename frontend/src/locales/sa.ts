@@ -7,6 +7,7 @@ export const dictionary: TranslationDictionary = {
   languageLabel: "अन्तरापृष्ठभाषा",
   themeDark: "प्रकाश-विषयवस्तु प्रति परिवर्तयतु।",
   themeLight: "कृष्ण-विषयवस्तु प्रति परिवर्तयतु।",
+  themeSystem: "प्रणाली-विषयवस्तुं उपयुञ्जीत।",
   introHeading: "भाषणम् पाठरूपेण परिवर्तयतु।",
   introDescription: "श्रव्य-खण्डं अप्लोड् कृत्वा परिवर्तनीयं लिप्यन्तरणं प्राप्नुयात्।",
   uploadHeading: "श्रव्य-निवेशः।",

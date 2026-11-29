@@ -7,6 +7,7 @@ export const dictionary: TranslationDictionary = {
   languageLabel: "इंटरफ़ेस भाषा",
   themeDark: "लाइट थीम पर जाएँ",
   themeLight: "डार्क थीम पर जाएँ",
+  themeSystem: "सिस्टम थीम का उपयोग करें",
   introHeading: "वाक् को टेक्स्ट में बदलें",
   introDescription: "ऑडियो क्लिप अपलोड करें और संपादन योग्य ट्रांसक्रिप्ट पाएँ।",
   uploadHeading: "ऑडियो इनपुट",

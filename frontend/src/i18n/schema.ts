@@ -5,6 +5,7 @@ export const english = {
   languageLabel: "Interface language",
   themeDark: "Switch to light theme",
   themeLight: "Switch to dark theme",
+  themeSystem: "Use system theme",
   introHeading: "Convert Speech into Text",
   introDescription: "Upload an audio clip and get an editable transcript in moments.",
   uploadHeading: "Audio input",

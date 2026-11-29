@@ -92,9 +92,10 @@ describe("App localization and preferences", () => {
     expect(document.documentElement.dir).toBe("ltr");
   });
 
-  it("switches dark and light themes and persists the selection", async () => {
+  it("cycles through system, light and dark themes and persists the selection", async () => {
     const user = userEvent.setup();
     const view = render(<App />);
+    expect(document.documentElement.dataset.theme).toBe("system");
     await user.click(screen.getByRole("button", { name: "Switch to light theme" }));
     expect(document.documentElement.dataset.theme).toBe("light");
     expect(window.localStorage.getItem("teluguspeech-theme")).toBe("light");
@@ -103,6 +104,8 @@ describe("App localization and preferences", () => {
     expect(document.documentElement.dataset.theme).toBe("light");
     await user.click(screen.getByRole("button", { name: "Switch to dark theme" }));
     expect(document.documentElement.dataset.theme).toBe("dark");
+    await user.click(screen.getByRole("button", { name: "Use system theme" }));
+    expect(document.documentElement.dataset.theme).toBe("system");
   });
 
   it.each([
@@ -206,7 +209,8 @@ describe("transcription workflow", () => {
     await user.click(screen.getByRole("button", { name: "Transcribe audio" }));
 
     await waitFor(() => expect(screen.getByDisplayValue("హలో వాక్యం")).toBeInTheDocument());
-    expect(screen.getByText(/Formatting normalization only/)).toBeInTheDocument();
+    expect(screen.getByText("Formatting normalization applied (whitespace collapsed only)."))
+      .toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Show original transcript" }));
     expect((screen.getByLabelText("Editable transcript") as HTMLTextAreaElement).value).toBe("  హలో   వాక్యం  ");

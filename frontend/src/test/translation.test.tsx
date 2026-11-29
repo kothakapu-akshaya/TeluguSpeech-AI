@@ -225,10 +225,10 @@ describe("expanded selector and runtime availability", () => {
     const options = Array.from(
       (screen.getByLabelText("Translate to") as HTMLSelectElement).options,
     ).map((option) => option.textContent ?? "");
-    expect(options.some((label) => label.includes("Kashmiri (Arabic script)"))).toBe(true);
-    expect(options.some((label) => label.includes("Manipuri (Meitei Mayek script)"))).toBe(true);
-    expect(options.some((label) => label.includes("Sindhi (Devanagari script)"))).toBe(true);
-    expect(options.some((label) => label.includes("Kashmiri (Devanagari script)"))).toBe(false);
+    expect(options.some((label) => label.endsWith("(Kashmiri)"))).toBe(true);
+    expect(options.some((label) => label.endsWith("(Manipuri)"))).toBe(true);
+    expect(options.some((label) => label.includes("Sindhi · Devanagari"))).toBe(true);
+    expect(options.some((label) => label.includes("Kashmiri · Devanagari"))).toBe(false);
   });
 
   it.each(["ks-arab", "sd-arab"])("renders %s as RTL", async (target) => {

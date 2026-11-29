@@ -48,7 +48,7 @@ afterEach(() => {
 
 describe("dictionary completeness", () => {
   it("has 81 canonical keys and complete enabled dictionaries", () => {
-    expect(TRANSLATION_KEYS).toHaveLength(81);
+    expect(TRANSLATION_KEYS).toHaveLength(82);
     expect(INTERFACE_LOCALES).toHaveLength(17);
     for (const locale of INTERFACE_LOCALES) {
       for (const key of TRANSLATION_KEYS) {

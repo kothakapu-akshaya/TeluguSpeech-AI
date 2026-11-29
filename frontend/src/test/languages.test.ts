@@ -4,6 +4,7 @@ import {
   LANGUAGE_REGISTRY,
   directionFor,
   getLanguage,
+  languageLabel,
   langAttribute,
   supportedCapabilities,
   validateRegistry,
@@ -45,5 +46,11 @@ describe("canonical language registry", () => {
     expect(langAttribute("ur")).toBe("ur-IN");
     expect(directionFor("te")).toBe("ltr");
     expect(langAttribute("te")).toBe("te-IN");
+  });
+
+  it("uses concise names while retaining script distinctions for available variants", () => {
+    const sindhiTargets = LANGUAGES.filter((language) => language.language_code === "sd");
+    expect(languageLabel(getLanguage("sd-arab")!, sindhiTargets)).toContain("Sindhi · Arabic");
+    expect(languageLabel(getLanguage("te")!)).toBe("తెలుగు (Telugu)");
   });
 });
