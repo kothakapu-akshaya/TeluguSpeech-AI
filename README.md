@@ -2,7 +2,7 @@
 
 **Repository:** https://github.com/kothakapu-akshaya/TeluguSpeech-AI
 
-TeluguSpeech-AI is an offline-first local speech and translation application. It transcribes Telugu audio with a pinned pretrained Whisper checkpoint, preserves the raw and formatting-normalized transcripts separately, and can translate the selected transcript into 23 target-script entries using locally hosted IndicTrans2 checkpoints. The React 19 frontend and Starlette backend run on localhost; after initial setup and artifact acquisition, inference does not use external APIs.
+TeluguSpeech-AI is an offline-first local speech and translation application. It transcribes Telugu audio with a pinned pretrained Whisper checkpoint, preserves the raw and formatting-normalized transcripts separately, and can translate the selected transcript into 21 enabled user-facing target-script entries using locally hosted IndicTrans2 checkpoints. The React 19 frontend and Starlette backend run on localhost; after initial setup and artifact acquisition, inference does not use external APIs.
 
 ## Problem and objectives
 
@@ -22,13 +22,13 @@ Intended use cases are local transcription review, controlled translation experi
 Implemented:
 
 - Telugu speech-to-text using a pinned pretrained Whisper model on CPU.
-- Upload validation: 15 MB body limit, 300 s duration limit, container and content checks, FFmpeg/FFprobe-based probing where available.
+- Upload validation: 15 MiB audio-file limit with bounded multipart overhead, 300 s duration limit, container and content checks, FFmpeg/FFprobe-based probing where available.
 - Long-audio segmentation into contiguous ≤30 s chunks with segment-count reporting and no silent discard.
 - Original transcript (raw ASR hypothesis), formatting-normalized transcript, user edits keyed by view, and translated transcript held as separate state.
 - Normalization feedback: "No formatting changes were needed." or a formatting-normalization notice. User-visible normalization collapses whitespace only (`" ".join(text.split())`); punctuation, zero-width characters, letter case and Unicode form are preserved. It does not correct spelling, grammar or meaning. Evaluation scoring uses a separate normalization documented in [`docs/evaluation_protocol.md`](docs/evaluation_protocol.md).
 - Transcript editing, original/normalized view switching, reset edits, copy and download of the selected view.
 - Local IndicTrans2 translation with explicit Translate button, AbortController cancellation, stale-response protection, translated view, and copy/download of translated text.
-- 17 unique interface locales with 81 canonical localization keys; RTL support for Urdu and Arabic-script Kashmiri.
+- 17 unique interface locales with 86 canonical localization keys; RTL support for Urdu and Arabic-script Kashmiri.
 - Light, dark and system theme handling; independent persisted preferences for interface language and theme.
 
 Not implemented: neural phonetic typing, candidate suggestion component, transliteration API, external inference services, reliable Telugu-English code-switching, or a noise-removal model.
@@ -89,11 +89,16 @@ Interface language selection is independent of transcript language and translati
 |---|---|
 | ASR input | Telugu only (`tel_Telu` decoding), pinned Whisper checkpoint |
 | Translation source | Telugu only |
-| Translation targets | 23 target-script entries across 22 distinct languages, including English |
+| Translation targets | 21 user-facing target-script entries across 20 distinct languages, including English |
 | Telugu identity | `te → te` is an explicit identity operation, not model-generated translation |
-| Interface locales | 17 unique enabled locales, 81 canonical keys |
+| Interface locales | 17 unique enabled locales, 86 canonical keys |
 | Direct typing | Native-script Unicode editing through the existing textarea |
 | Neural phonetic typing | Deferred; unavailable |
+
+Manipuri — Meitei Mayek (`mni-mtei`) and Santali — Ol Chiki (`sat`) are
+excluded from user-facing selectors. Manipuri — Bengali (`mni-beng`) remains
+available for direct native-script typing. These removals do not change the
+canonical backend registry or underlying IndicTrans2 model capabilities.
 
 ### Enabled translation target-script entries
 
@@ -111,13 +116,11 @@ Interface language selection is independent of transcript language and translati
 | kok | Konkani | gom_Deva | Devanagari | ltr |
 | mai | Maithili | mai_Deva | Devanagari | ltr |
 | ml | Malayalam | mal_Mlym | Malayalam | ltr |
-| mni-mtei | Manipuri (Meitei Mayek) | mni_Mtei | Meitei Mayek | ltr |
 | mr | Marathi | mar_Deva | Devanagari | ltr |
 | ne | Nepali | npi_Deva | Devanagari | ltr |
 | or | Odia | ory_Orya | Odia | ltr |
 | pa | Punjabi | pan_Guru | Gurmukhi | ltr |
 | sa | Sanskrit | san_Deva | Devanagari | ltr |
-| sat | Santali | sat_Olck | Ol Chiki | ltr |
 | sd-arab | Sindhi (Arabic) | snd_Arab | Arabic | rtl |
 | sd-deva | Sindhi (Devanagari) | snd_Deva | Devanagari | ltr |
 | ta | Tamil | tam_Taml | Tamil | ltr |
@@ -209,7 +212,7 @@ All endpoints are localhost-only in the validated configuration.
 - `POST /transcribe` and `POST /api/transcribe` — multipart form field `audio`; returns `transcript`, `normalized_transcript`, duration/timing fields, segment count and `request_id`.
 - `POST /api/translate` — JSON `{"text":"…","source_language":"te","target_language":"hi"}`; returns `translation`, identifiers, `model_id`, `inference_s`, `segment_count`, `request_id`.
 
-Limits: 15 MB request body for uploads, 300 s audio duration, 64 KiB translation body, 8,000-character translation text, 256-token model limit, one in-flight translation queued with bounded timeouts. Typed error envelopes include `error_code`, `message` and usually `request_id`; the middleware-level 413 response for oversized uploads contains `error_code` and `message` but no request identifier.
+Limits: 15 MiB audio file, bounded request-body overhead, 300 s audio duration, 64 KiB translation body, 8,000-character translation text, 256-token model limit, one in-flight translation queued with bounded timeouts. Typed error envelopes include `error_code`, `message` and usually `request_id`; the middleware-level 413 response for oversized uploads contains `error_code` and `message` but no request identifier.
 
 ## AI/ML models
 
@@ -232,14 +235,14 @@ ruff check backend/src backend/tests
 cd frontend && npm run typecheck && npm run build
 ```
 
-Verified baseline: **248 backend + 82 frontend = 330 passing tests**. Automated component tests, actual API validation and screenshot-based visual checks have been performed; interactive browser workflows and independent accuracy evaluations have not.
+Verified implementation state: run the commands below for current counts. Automated backend/frontend component tests, backend Ruff, strict TypeScript and the production build are used as validation gates. Independent accuracy evaluations and comprehensive manual browser verification remain outstanding.
 
 ## Project structure
 
 ```text
 backend/        Starlette app, ASR service, translation worker, language registry, tests
 frontend/src/   React app, components, hooks, locale dictionaries, tests
-data/manifests/ Published evaluation manifests (references excluded by .gitignore)
+data/manifests/ Local-only evaluation manifests and references; excluded from GitHub
 docs/           Implementation, research, validation and quality-gate documentation
 experiments/    Frozen research summaries
 notebooks/      Sanitized Colab notebooks
@@ -254,14 +257,7 @@ Inference is local; audio is uploaded to the local server and temporary files ar
 
 Frozen evaluation manifests and their reference files are retained locally and excluded from publication pending redistribution review. They can be regenerated with the scripts in `scripts/` using owner-acquired datasets.
 
-Limitations: limited Telugu-English code-switching accuracy, no dedicated denoising model, whitespace normalization is not semantic correction, CPU latency, provisional machine localization, unavailable locales/script variants, Santali font gap, deferred phonetic typing, independent ASR evaluation outstanding, and manual browser verification pending.
-
-### Pending improvements (not implemented)
-
-- UI clutter in several panels remains to be reviewed and simplified.
-- Responsive overflow appears at narrow viewport widths in some layouts.
-- Reported RTL alignment/wrapping issues require additional manual browser review.
-- Neural phonetic typing is unavailable; the feature remains deferred after F6E.3.
+Limitations: limited Telugu-English code-switching accuracy, no dedicated denoising model, whitespace normalization is not semantic correction, CPU latency, machine localization quality not independently certified, unavailable locales/script variants, deferred phonetic typing, independent ASR evaluation outstanding, and comprehensive manual browser verification pending.
 
 ## Future work
 
