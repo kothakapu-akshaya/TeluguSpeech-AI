@@ -139,6 +139,15 @@ def test_unexpected_weight_format_rejected(installed, trusted):
         acquire.verify_existing(tmp, SPEC, metadata(directory))
 
 
+def test_unexpected_nested_directory_rejected(installed, trusted):
+    tmp, directory = installed
+    nested = directory / "unexpected"
+    nested.mkdir()
+    (nested / "payload.bin").write_bytes(b"x")
+    with pytest.raises(Exception, match="unexpected nested directory"):
+        acquire.verify_existing(tmp, SPEC, metadata(directory))
+
+
 def test_offline_verification_and_atomic_manifest(installed, monkeypatch, trusted):
     tmp, directory = installed
     monkeypatch.setattr(acquire, "MODELS", {SPEC.key: SPEC})

@@ -371,6 +371,40 @@ async def test_missing_environment_and_artifacts(tmp_path):
     assert status["available_targets"] == []
 
 
+def test_worker_environment_allowlist(monkeypatch):
+    monkeypatch.setenv("HOME", "/tmp/home")
+    monkeypatch.setenv("PATH", "/trusted/bin")
+    monkeypatch.setenv("OMP_NUM_THREADS", "2")
+    monkeypatch.setenv("HF_TOKEN", "secret")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "secret")
+    env = TranslationService._worker_env()
+    assert env["HOME"] == "/tmp/home"
+    assert env["PATH"] == "/trusted/bin"
+    assert env["OMP_NUM_THREADS"] == "2"
+    assert env["PYTHONUNBUFFERED"] == "1"
+    assert env["HF_HUB_OFFLINE"] == "1"
+    assert "HF_TOKEN" not in env
+    assert "AWS_SECRET_ACCESS_KEY" not in env
+
+
+def test_status_distinguishes_presence_from_verified_integrity(tmp_path):
+    config = config_for(tmp_path)
+    for spec in MODELS.values():
+        directory = tmp_path / "models" / spec.directory_name
+        directory.mkdir(parents=True)
+        (directory / "model.safetensors").write_bytes(b"present-but-not-trusted")
+    config = TranslationConfig(
+        **{**config.__dict__, "models_dir": tmp_path / "models"}
+    )
+    service = TranslationService(config, check_readiness=False)
+    status = service.status()
+    assert status["artifacts_available"] is False
+    assert all(item["available"] for item in status["artifacts"].values())
+    assert all(item["verified"] is False for item in status["artifacts"].values())
+    assert all(item["verification_error"] for item in status["artifacts"].values())
+    assert status["available_targets"] == []
+
+
 @pytest.mark.anyio
 async def test_translate_api_and_asr_still_available(tmp_path):
     app = Starlette(routes=build_routes())

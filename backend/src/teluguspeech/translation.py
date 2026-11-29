@@ -128,12 +128,47 @@ class TranslationService:
         self._shutting_down = False
         self._last_load_s: float | None = None
         self._last_switch_s: float | None = None
+        self._artifact_verification: dict[str, tuple[tuple, bool, str | None]] = {}
 
     # ---------------- readiness / observability ----------------
     def status(self) -> dict:
         readiness = self.config.readiness()
         artifacts = readiness["artifacts"]
         artifacts_ready = all(item["available"] for item in artifacts.values())
+        if artifacts_ready:
+            from .translation_protocol import MODELS
+            from .trusted_artifacts import verify_directory
+
+            for key, spec in MODELS.items():
+                directory = self.config.models_dir / spec.directory_name
+                try:
+                    signature = tuple(
+                        sorted(
+                            (str(path.relative_to(directory)), path.stat().st_ino,
+                             path.stat().st_mtime_ns, path.stat().st_size)
+                            for path in directory.rglob("*")
+                            if path.is_symlink() or path.is_file() or path.is_dir()
+                        )
+                    )
+                except OSError:
+                    signature = ()
+                cached = self._artifact_verification.get(key)
+                if cached is not None and cached[0] == signature:
+                    verified, verification_error = cached[1], cached[2]
+                else:
+                    try:
+                        verify_directory(directory, spec)
+                        verified, verification_error = True, None
+                    except Exception as exc:  # noqa: BLE001 - readiness must stay metadata-safe
+                        verified, verification_error = False, str(exc)
+                    self._artifact_verification[key] = (signature, verified, verification_error)
+                artifacts[key]["verified"] = verified
+                artifacts[key]["verification_error"] = verification_error
+                artifacts_ready = artifacts_ready and verified
+        else:
+            for item in artifacts.values():
+                item["verified"] = False
+                item["verification_error"] = "artifact is not present"
         available = (
             sorted(ENABLED_TARGETS - {SUPPORTED_SOURCE})
             if readiness["environment_available"] and readiness["worker_script_available"]
@@ -157,9 +192,13 @@ class TranslationService:
     # ---------------- worker ownership ----------------
     @staticmethod
     def _worker_env() -> dict[str, str]:
-        env = dict(os.environ)
-        for key in ("HF_TOKEN", "HUGGING_FACE_HUB_TOKEN", "HUGGINGFACE_TOKEN"):
-            env.pop(key, None)
+        allow = (
+            "HOME", "XDG_CACHE_HOME", "PATH", "LANG", "LC_ALL",
+            "TELUGUSPEECH_TRANSLATE_MODELS_DIR",
+            "OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS",
+            "NUMEXPR_NUM_THREADS",
+        )
+        env = {key: os.environ[key] for key in allow if os.environ.get(key)}
         env["PYTHONUNBUFFERED"] = "1"
         for key in ("HF_HUB_OFFLINE", "TRANSFORMERS_OFFLINE", "HF_DATASETS_OFFLINE",
                     "HF_HUB_DISABLE_IMPLICIT_TOKEN", "HF_HUB_DISABLE_TELEMETRY"):

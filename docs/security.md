@@ -21,8 +21,12 @@ Frontend `npm audit` reported zero vulnerabilities. Torch in the translation env
 ## Mitigations and limits
 
 - Local inference, pinned revisions, safetensors-only weight loading, local-files-only, authoritative LFS SHA-256 for weights, and a shared trusted artifact inventory for all non-LFS files.
-- Bounded JSON-over-stdio translation worker, sanitized environment, credentials stripped, no shell, request validation, shared inference gate.
-- **Local inference does not eliminate all security risks.** Python socket blocking in the worker is **not** an OS-level security sandbox.
+- Bounded JSON-over-stdio translation worker, explicit environment allowlist, credentials stripped, no shell, request validation, shared inference gate.
+- Translation readiness separately reports artifact presence and successful trusted-inventory verification. A present weight is not treated as verified until file inventory, sizes and SHA-256 values pass.
+- Translation artifact verification rejects symbolic links and unexpected nested directories or files. The acquisition utility uses independently recorded historical inventory hashes, not hashes freshly computed from an unverified local cache.
+- The pinned Whisper snapshot remains pinned by model ID and commit revision. This project has not established a separate authoritative ASR weight checksum provenance; hashes computed only from the existing cache are not presented as upstream authentication.
+- Socket blocking and environment isolation are defense-in-depth. They are not an OS-level security sandbox.
+- **Local inference does not eliminate all security risks.**
 - Internet-facing production deployment is **not supported or validated**; use localhost only.
 
 ## Unresolved items

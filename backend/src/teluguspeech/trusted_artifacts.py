@@ -72,11 +72,31 @@ def verify_directory(directory: Path, spec) -> list[dict]:
     if not directory.is_dir() or directory.is_symlink():
         raise ProtocolError("model directory is missing or a symbolic link")
     trusted = trusted_files(spec)
-    for root, dirs, files in os.walk(directory):
-        for name in dirs + files:
-            candidate = Path(root) / name
+    allowed_metadata_dirs = {
+        Path(".cache"),
+        Path(".cache/huggingface"),
+        Path(".cache/huggingface/download"),
+    }
+    for root, dirs, files in os.walk(directory, followlinks=False):
+        root_path = Path(root)
+        relative_root = root_path.relative_to(directory)
+        for name in dirs:
+            candidate = root_path / name
             if candidate.is_symlink():
                 raise ProtocolError(f"symbolic link in model directory: {name}")
+            relative = candidate.relative_to(directory)
+            if relative not in allowed_metadata_dirs:
+                raise ProtocolError(f"unexpected nested directory: {relative}")
+        for name in files:
+            candidate = root_path / name
+            if candidate.is_symlink():
+                raise ProtocolError(f"symbolic link in model directory: {name}")
+            if relative_root == Path(".cache/huggingface"):
+                if name != ".gitignore":
+                    raise ProtocolError(f"unexpected metadata file: {candidate.relative_to(directory)}")
+            elif (relative_root == Path(".cache/huggingface/download")
+                  and not (name.endswith(".lock") or name.endswith(".metadata"))):
+                raise ProtocolError(f"unexpected metadata file: {candidate.relative_to(directory)}")
     for name in trusted:
         path = directory / name
         if not path.is_file() or path.is_symlink():
