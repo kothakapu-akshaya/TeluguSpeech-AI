@@ -81,7 +81,6 @@ describe("normalization feedback", () => {
     await runTranscription(user);
     expect(screen.getByText("Formatting normalization applied (whitespace collapsed only)."))
       .toBeInTheDocument();
-    expect(screen.getByText(/Formatting normalization only/)).toBeInTheDocument();
   });
 });
 
@@ -185,11 +184,30 @@ describe("independent preferences and RTL foundation", () => {
     expect(editor().value).not.toContain("\ufffd");
   });
 
+  it("preserves mixed-script text when editing and copying an RTL transcript", async () => {
+    const user = userEvent.setup();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    render(<App />);
+    await runTranscription(user);
+    await user.selectOptions(screen.getByRole("combobox", { name: "Typing language" }), "ur");
+    const textarea = editor();
+    expect(textarea.getAttribute("dir")).toBe("rtl");
+    expect(textarea.getAttribute("lang")).toBe("ur-IN");
+
+    await user.clear(textarea);
+    const mixedText = "اردو text 123 తెలుగు";
+    await user.type(textarea, mixedText);
+    expect(textarea.value).toBe(mixedText);
+    await user.click(screen.getByRole("button", { name: "Copy transcript" }));
+    expect(writeText).toHaveBeenCalledWith(mixedText);
+  });
+
   it("does not expose unavailable phonetic controls", async () => {
     render(<App />);
     expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
-    expect(screen.getByText("Native-script typing only; phonetic suggestions are unavailable."))
-      .toBeInTheDocument();
+    expect(screen.queryByText("Native-script typing only; phonetic suggestions are unavailable."))
+      .not.toBeInTheDocument();
     expect(fetch).not.toHaveBeenCalledWith("/api/transliterate", expect.anything());
   });
 });

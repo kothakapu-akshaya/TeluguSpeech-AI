@@ -44,8 +44,6 @@ export function TranscriptPanel({
       <div className="transcript-header">
         <div>
           <h3 id="transcript-heading">{t("transcriptHeading")}</h3>
-          <p>{t("transcriptHint")}</p>
-          <p className="formatting-note" id="transcript-hint">{t("formattingNote")}</p>
         </div>
         <div className="transcript-actions">
           {originalAvailable && onToggleOriginal && (
@@ -77,14 +75,15 @@ export function TranscriptPanel({
         rows={6}
         dir={direction}
         lang={lang}
-        aria-describedby={normalizationMessage ? "transcript-hint transcript-normalization" : "transcript-hint"}
+        aria-describedby={normalizationMessage ? "transcript-normalization" : undefined}
         placeholder={t("transcriptPlaceholder")}
         value={value}
         onChange={(event) => onChange(event.target.value)}
+        autoCapitalize="off"
+        autoCorrect="off"
         spellCheck
       />
       {edited && <span className="edited-flag" aria-label={t("edited")}>{t("edited")}</span>}
-      {!value && <p className="empty-transcript">{t("emptyTranscript")}</p>}
     </section>
   );
 }

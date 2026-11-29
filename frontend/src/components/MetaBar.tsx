@@ -10,7 +10,7 @@ interface Props {
 }
 
 export function MetaBar({ data, t, locale = "en" }: Props) {
-  if (!data) return <div className="metadata" aria-live="polite" />;
+  if (!data) return null;
 
   const metrics: { label: string; value: string }[] = [];
   if (typeof data.audio_duration_s === "number") {
@@ -29,7 +29,7 @@ export function MetaBar({ data, t, locale = "en" }: Props) {
   }
 
   return (
-    <div className="metadata" aria-label={t("metadataLabel")}>
+    <section className="metadata" aria-label={t("metadataLabel")}>
       {metrics.map((metric) => (
         <div className="metric" key={metric.label}>
           <span>{metric.label}</span>
@@ -42,6 +42,6 @@ export function MetaBar({ data, t, locale = "en" }: Props) {
           {t("truncatedWarning")}
         </p>
       )}
-    </div>
+    </section>
   );
 }
