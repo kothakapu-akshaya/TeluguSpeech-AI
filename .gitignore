@@ -109,7 +109,7 @@ notebooks/*_executed.ipynb
 
 # ---------------------------------------------------------------------------
 # Publication safety: internal working material must stay outside public Git.
-# These rules do not untrack files already committed. See AGENTS.md.
+# These rules do not untrack files already committed.
 # ---------------------------------------------------------------------------
 /internal/
 /docs/internal/
