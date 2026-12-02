@@ -31,13 +31,16 @@ MANIFEST_REQUIRED = {
 MANIFEST_OPTIONAL = {
     "speaker_id",
     "gender",
+    "category",
     "dataset_revision",
     "selection_rank",
     "notes",
 }
 MANIFEST_FIELDS = MANIFEST_REQUIRED | MANIFEST_OPTIONAL
 
-REFERENCE_FIELDS = {"utt_id", "reference"}
+REFERENCE_REQUIRED = {"utt_id", "reference"}
+REFERENCE_OPTIONAL = {"expected_english_tokens"}
+REFERENCE_FIELDS = REFERENCE_REQUIRED | REFERENCE_OPTIONAL
 
 
 class ManifestError(ValueError):
@@ -55,6 +58,7 @@ class ManifestRecord:
     duration_s: float
     speaker_id: str | None = None
     gender: str | None = None
+    category: str | None = None
     dataset_revision: str | None = None
     selection_rank: int | None = None
     notes: str | None = None
@@ -133,6 +137,11 @@ def validate_manifest_records(records: list[dict[str, Any]]) -> list[ManifestRec
         gender = record.get("gender")
         if gender is not None and (not isinstance(gender, str) or not gender.strip()):
             raise ManifestError(f"{where}: 'gender' must be a non-empty string or null")
+        category = record.get("category")
+        if category is not None and (
+            not isinstance(category, str) or not category.strip()
+        ):
+            raise ManifestError(f"{where}: 'category' must be a non-empty string or null")
         revision = record.get("dataset_revision")
         if revision is not None and (not isinstance(revision, str) or not revision.strip()):
             raise ManifestError(
@@ -156,6 +165,7 @@ def validate_manifest_records(records: list[dict[str, Any]]) -> list[ManifestRec
                 duration_s=float(duration),
                 speaker_id=speaker_id,
                 gender=gender,
+                category=category,
                 dataset_revision=revision,
                 selection_rank=rank,
                 notes=notes,
@@ -168,27 +178,48 @@ def load_manifest(path: str | Path) -> list[ManifestRecord]:
     return validate_manifest_records(read_jsonl(path))
 
 
-def load_references(path: str | Path) -> dict[str, str]:
+def _validate_expected_tokens(value: Any, where: str) -> None:
+    if not isinstance(value, list):
+        raise ManifestError(f"{where}: 'expected_english_tokens' must be a list of strings")
+    for index, token in enumerate(value):
+        if not isinstance(token, str) or not token.strip() or token != token.strip():
+            raise ManifestError(
+                f"{where}: 'expected_english_tokens[{index}]' must be a non-empty "
+                "string without surrounding whitespace"
+            )
+
+
+def load_reference_records(path: str | Path) -> dict[str, dict[str, Any]]:
+    """Load references with optional annotations, validating the shared schema."""
     records = read_jsonl(path)
-    references: dict[str, str] = {}
+    references: dict[str, dict[str, Any]] = {}
     for index, record in enumerate(records):
         where = f"references row {index + 1}"
         unknown = set(record) - REFERENCE_FIELDS
         if unknown:
             raise ManifestError(f"{where}: unknown field(s) {sorted(unknown)}")
-        missing = REFERENCE_FIELDS - set(record)
+        missing = REFERENCE_REQUIRED - set(record)
         if missing:
             raise ManifestError(f"{where}: missing required field(s) {sorted(missing)}")
         utt_id = _require_non_empty_string(record, "utt_id", where)
         reference = record.get("reference")
         if not isinstance(reference, str) or not reference.strip():
             raise ManifestError(f"{where}: 'reference' must be a non-empty string")
+        if "expected_english_tokens" in record:
+            _validate_expected_tokens(record["expected_english_tokens"], where)
         if utt_id in references:
             raise ManifestError(f"{where}: duplicate utt_id {utt_id!r}")
-        references[utt_id] = reference
+        references[utt_id] = record
     if not references:
         raise ManifestError("references file is empty")
     return references
+
+
+def load_references(path: str | Path) -> dict[str, str]:
+    return {
+        utt_id: record["reference"]
+        for utt_id, record in load_reference_records(path).items()
+    }
 
 
 def missing_audio(records: list[ManifestRecord], data_root: str | Path) -> list[str]:
@@ -205,6 +236,9 @@ def manifest_summary(records: list[ManifestRecord]) -> dict[str, Any]:
         "datasets": dict(Counter(record.dataset for record in records)),
         "configs": dict(Counter(record.config for record in records)),
         "splits": dict(Counter(record.split for record in records)),
+        "categories": dict(
+            Counter(record.category for record in records if record.category)
+        ),
         "speakers_with_metadata": len(set(speakers)),
         "speakers_missing_metadata": sum(1 for record in records if not record.speaker_id),
     }
