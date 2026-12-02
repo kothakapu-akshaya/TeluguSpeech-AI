@@ -106,3 +106,40 @@ notebooks/*_executed.ipynb
 /docs/acquisition_proposal_a6.md
 /docs/common_voice_acquisition_instructions.md
 /docs/e6_colab_finetune_proposal.md
+
+# ---------------------------------------------------------------------------
+# Publication safety: internal working material must stay outside public Git.
+# These rules do not untrack files already committed.
+# ---------------------------------------------------------------------------
+/internal/
+/docs/internal/
+/docs/planning/
+/docs/roadmaps/
+/docs/feasibility/
+/docs/reviews/
+/docs/validation/
+/docs/progress/
+/docs/decisions/
+/docs/agent-reports/
+
+# Phase 0 internal-only research documents: retained locally, not for publication.
+/docs/research/feasibility.md
+/docs/research/experimental_protocol.md
+/docs/research/enhancement_roadmap.md
+
+# Coding-agent state, prompts, logs and session artifacts
+.opencode/
+.claude/
+.codex/
+.cursor/
+.copilot/
+
+# Coding-agent instruction files are strictly local-only; never publish them.
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+.github/copilot-instructions.md
+.cursorrules
+.windsurfrules
+.aider.conf.yml
+.aider.chat.history.md
