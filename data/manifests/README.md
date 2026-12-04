@@ -79,6 +79,7 @@ Optional fields:
 |---|---|---|
 | `speaker_id` | string or null | must not be fabricated |
 | `gender` | string or null | source metadata |
+| `category` | string or null | optional speech category for independent evaluation manifests |
 | `dataset_revision` | string or null | pinned source revision |
 | `selection_rank` | integer or null | selection order |
 | `notes` | string or null | e.g. selection rule |
@@ -109,7 +110,7 @@ utterance-ID set and provenance; it has no references input.
 
 ## Reference schema
 
-Exactly two fields per line:
+Required fields:
 
 ```json
 {"utt_id": "fleurs_te_in_test_10054709042905280078", "reference": "<raw transcript>"}
@@ -118,6 +119,19 @@ Exactly two fields per line:
 - `utt_id` must be unique and non-empty.
 - `reference` must be a non-empty string.
 - Do not store normalized text here. Normalization is applied at scoring time.
+
+Optional field:
+
+```json
+{"utt_id": "SPK01_M03", "reference": "<raw transcript>", "expected_english_tokens": ["online", "meeting"]}
+```
+
+- `expected_english_tokens` is a list of non-empty strings, used only for later
+  English-token preservation analysis. It is not part of the prediction path.
+- Datasets prepared by the `dataset-*` commands write this optional field only
+  when the private source metadata supplies it.
+- See [`docs/independent_evaluation_dataset.md`](../../docs/independent_evaluation_dataset.md)
+  for the preparation and validation commands.
 
 ## Regeneration
 

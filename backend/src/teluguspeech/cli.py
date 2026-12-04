@@ -12,6 +12,13 @@ from teluguspeech import __version__
 from teluguspeech.compare import CompareError, run_compare
 from teluguspeech.config import ConfigError, RunConfig
 from teluguspeech.correction import CorrectionError, run_correct
+from teluguspeech.dataset import (
+    CATEGORIES,
+    DatasetError,
+    freeze_dataset,
+    prepare_dataset,
+    validate_prepared_dataset,
+)
 from teluguspeech.io_utils import SerializationError
 from teluguspeech.manifest import (
     ManifestError,
@@ -90,6 +97,83 @@ def build_parser() -> argparse.ArgumentParser:
         help="allow replacing an existing corrected artifact (never the raw source)",
     )
     correct.set_defaults(func=_cmd_correct)
+
+    dataset_prepare = subparsers.add_parser(
+        "dataset-prepare",
+        help="prepare manifest, references and integrity files from private metadata",
+    )
+    dataset_prepare.add_argument("--metadata", required=True, help="private source metadata JSONL")
+    dataset_prepare.add_argument("--audio-root", required=True, help="root for relative audio_path values")
+    dataset_prepare.add_argument("--dataset", required=True, help="dataset identifier for manifests")
+    dataset_prepare.add_argument("--dataset-config", required=True, help="dataset configuration label")
+    dataset_prepare.add_argument("--license", required=True, help="explicit license identifier")
+    dataset_prepare.add_argument("--manifest-out", required=True, help="transcript-free manifest output")
+    dataset_prepare.add_argument("--references-out", required=True, help="private references output")
+    dataset_prepare.add_argument("--integrity-out", required=True, help="SHA-256 integrity record output")
+    dataset_prepare.add_argument(
+        "--run-config",
+        help="optional run configuration JSON supplying normalization settings",
+    )
+    dataset_prepare.add_argument(
+        "--overwrite",
+        action="store_true",
+        help="replace existing non-frozen outputs (never a frozen integrity record)",
+    )
+    dataset_prepare.add_argument("--min-utterances", type=int, default=1)
+    dataset_prepare.add_argument("--min-speakers", type=int, default=1)
+    dataset_prepare.add_argument(
+        "--require-categories",
+        default=",".join(CATEGORIES),
+        help="comma-separated categories that must be present (default: all)",
+    )
+    dataset_prepare.set_defaults(func=_cmd_dataset_prepare)
+
+    dataset_validate = subparsers.add_parser(
+        "dataset-validate",
+        help="revalidate a prepared dataset and verify stored SHA-256 values",
+    )
+    dataset_validate.add_argument("--integrity", required=True, help="integrity JSON path")
+    dataset_validate.add_argument("--audio-root", required=True, help="root for relative audio_path values")
+    dataset_validate.add_argument("--metadata", help="optional source metadata to hash-check")
+    dataset_validate.add_argument("--min-utterances", type=int, default=1)
+    dataset_validate.add_argument("--min-speakers", type=int, default=1)
+    dataset_validate.add_argument(
+        "--require-categories",
+        default=",".join(CATEGORIES),
+        help="comma-separated categories that must be present (default: all)",
+    )
+    dataset_validate.set_defaults(func=_cmd_dataset_validate)
+
+    dataset_freeze = subparsers.add_parser(
+        "dataset-freeze",
+        help="validate and freeze a dataset with explicit owner attestations",
+    )
+    dataset_freeze.add_argument("--integrity", required=True, help="integrity JSON path")
+    dataset_freeze.add_argument("--audio-root", required=True, help="root for relative audio_path values")
+    dataset_freeze.add_argument("--metadata", help="optional source metadata to hash-check")
+    dataset_freeze.add_argument("--min-utterances", type=int, default=1)
+    dataset_freeze.add_argument("--min-speakers", type=int, default=1)
+    dataset_freeze.add_argument(
+        "--require-categories",
+        default=",".join(CATEGORIES),
+        help="comma-separated categories that must be present (default: all)",
+    )
+    dataset_freeze.add_argument(
+        "--consent-verified",
+        action="store_true",
+        help="owner attests that consent records were verified",
+    )
+    dataset_freeze.add_argument(
+        "--provenance-verified",
+        action="store_true",
+        help="owner attests that recording provenance was verified",
+    )
+    dataset_freeze.add_argument(
+        "--approve-for-evaluation",
+        action="store_true",
+        help="owner explicitly approves the frozen dataset for evaluation",
+    )
+    dataset_freeze.set_defaults(func=_cmd_dataset_freeze)
 
     compare = subparsers.add_parser(
         "compare",
@@ -196,6 +280,76 @@ def _cmd_correct(args: argparse.Namespace) -> int:
     return 0
 
 
+def _parse_categories(value: str) -> tuple[str, ...]:
+    categories = tuple(item.strip() for item in value.split(",") if item.strip())
+    unknown = set(categories) - set(CATEGORIES)
+    if unknown:
+        raise DatasetError(f"unknown categories: {sorted(unknown)}")
+    return categories
+
+
+def _cmd_dataset_prepare(args: argparse.Namespace) -> int:
+    normalization = None
+    if args.run_config:
+        normalization = RunConfig.from_json_file(args.run_config).normalization
+    prepared = prepare_dataset(
+        args.metadata,
+        args.audio_root,
+        manifest_path=args.manifest_out,
+        references_path=args.references_out,
+        integrity_path=args.integrity_out,
+        dataset=args.dataset,
+        config=args.dataset_config,
+        license_id=args.license,
+        normalization=normalization,
+        overwrite=args.overwrite,
+        min_utterances=args.min_utterances,
+        min_speakers=args.min_speakers,
+        require_categories=_parse_categories(args.require_categories),
+    )
+    result = {
+        "manifest": str(prepared.manifest_path),
+        "references": str(prepared.references_path),
+        "integrity": str(prepared.integrity_path),
+        "statistics": prepared.integrity["statistics"],
+        "structurally_valid": True,
+        "frozen": False,
+        "consent_and_provenance_verified": False,
+        "approved_for_evaluation": False,
+    }
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _cmd_dataset_validate(args: argparse.Namespace) -> int:
+    report = validate_prepared_dataset(
+        args.integrity,
+        args.audio_root,
+        metadata_path=args.metadata,
+        min_utterances=args.min_utterances,
+        min_speakers=args.min_speakers,
+        require_categories=_parse_categories(args.require_categories),
+    )
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 0 if report["ok"] else 1
+
+
+def _cmd_dataset_freeze(args: argparse.Namespace) -> int:
+    report = freeze_dataset(
+        args.integrity,
+        args.audio_root,
+        consent_verified=args.consent_verified,
+        provenance_verified=args.provenance_verified,
+        approve_for_evaluation=args.approve_for_evaluation,
+        metadata_path=args.metadata,
+        min_utterances=args.min_utterances,
+        min_speakers=args.min_speakers,
+        require_categories=_parse_categories(args.require_categories),
+    )
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 0
+
+
 def _cmd_compare(args: argparse.Namespace) -> int:
     config = RunConfig.from_json_file(args.config)
     result = run_compare(
@@ -236,6 +390,7 @@ def main(argv: list[str] | None = None) -> int:
         CompareError,
         ConfigError,
         CorrectionError,
+        DatasetError,
         ManifestError,
         SerializationError,
         MetricError,
