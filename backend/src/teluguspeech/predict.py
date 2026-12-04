@@ -12,6 +12,8 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+from teluguspeech.asr.base import ASRError, TranscriptionResult
+from teluguspeech.asr.registry import build_backend, input_window_s
 from teluguspeech.audio import AudioError, load_audio
 from teluguspeech.config import RunConfig
 from teluguspeech.inference import (
@@ -67,6 +69,16 @@ def run_predict(
         if allow_download
         else config
     )
+    if allow_download and effective.backend is not None:
+        raise PredictError(
+            "--allow-download applies only to the legacy Whisper path; research "
+            "backends require a locally acquired, explicitly verified artifact"
+        )
+    input_window = (
+        WHISPER_INPUT_WINDOW_SECONDS
+        if effective.backend is None
+        else input_window_s(effective.backend)
+    )
 
     records = load_manifest(manifest_path)
     missing = missing_audio(records, data_root)
@@ -80,15 +92,17 @@ def run_predict(
         if limit <= 0:
             raise PredictError("--limit must be positive")
         records = records[:limit]
-    long_records = [
-        record for record in records if record.duration_s > WHISPER_INPUT_WINDOW_SECONDS
-    ]
-    if long_records:
-        raise PredictError(
-            f"{len(long_records)} selected manifest audio item(s) exceed the "
-            f"{WHISPER_INPUT_WINDOW_SECONDS:g}-second Whisper input window; "
-            "the evaluation CLI rejects long audio rather than silently truncating it"
-        )
+    if input_window is not None:
+        long_records = [
+            record for record in records if record.duration_s > input_window
+        ]
+        if long_records:
+            raise PredictError(
+                f"{len(long_records)} selected manifest audio item(s) exceed the "
+                f"{input_window:g}-second {effective.backend.family if effective.backend else 'Whisper'} "
+                "input window; the evaluation CLI rejects long audio rather than "
+                "silently truncating it"
+            )
 
     out_dir = ensure_dir(out_dir)
 
@@ -104,7 +118,7 @@ def run_predict(
                 "or choose a new --out directory"
             )
         existing_meta = _read_meta(meta_path)
-        check_resume_meta(existing_meta, fingerprint, manifest_sha)
+        check_resume_meta(existing_meta, fingerprint, manifest_sha, effective)
         for record in read_jsonl(predictions_path):
             utt_id = str(record["utt_id"])
             if utt_id in completed:
@@ -167,8 +181,15 @@ def run_predict(
         write_json(meta_path, meta)
         return summary
 
-    runner = BaselineASR.load(effective.model, effective.inference)
+    runner = (
+        BaselineASR.load(effective.model, effective.inference)
+        if effective.backend is None
+        else build_backend(effective.model, effective.inference, effective.backend)
+    )
     meta["model"] = runner.metadata()
+    if effective.backend is not None:
+        meta["backend"] = effective.backend.to_dict()
+        meta["timing_method"] = runner.timing_method
     write_json(meta_path, meta)
 
     truncated: list[str] = list(summary["truncated_utt_ids"])
@@ -177,7 +198,9 @@ def run_predict(
     try:
         with predictions_path.open("a", encoding="utf-8") as handle:
             for index, record in enumerate(pending, start=1):
-                prediction = _predict_one(runner, record, data_root, fingerprint)
+                prediction = _predict_one(
+                    runner, record, data_root, fingerprint, input_window
+                )
                 handle.write(json.dumps(prediction, ensure_ascii=False, sort_keys=True) + "\n")
                 handle.flush()
                 completed_this_run += 1
@@ -192,7 +215,7 @@ def run_predict(
                     + (" [TRUNCATED]" if prediction["truncated"] else ""),
                     flush=True,
                 )
-    except (AudioError, InferenceError) as exc:
+    except (AudioError, InferenceError, ASRError) as exc:
         summary["status"] = "failed"
         summary["error"] = f"{type(exc).__name__}: {exc}"
         summary["utterances_completed_this_run"] = completed_this_run
@@ -233,17 +256,28 @@ def run_predict(
 
 
 def _predict_one(
-    runner: BaselineASR,
+    runner: Any,
     record: ManifestRecord,
     data_root: Path,
     fingerprint: str,
+    input_window: float | None = WHISPER_INPUT_WINDOW_SECONDS,
 ) -> dict[str, Any]:
-    audio = load_audio(record.audio_file(data_root), target_sr=runner.inference_cfg.target_sample_rate)
-    if audio.samples.size > int(WHISPER_INPUT_WINDOW_SECONDS * audio.sample_rate):
-        raise InferenceError(
-            f"audio exceeds Whisper's {WHISPER_INPUT_WINDOW_SECONDS:g}-second input window"
-        )
+    audio = load_audio(
+        record.audio_file(data_root),
+        target_sr=runner.inference_cfg.target_sample_rate,
+    )
+    if input_window is not None and audio.samples.size > int(input_window * audio.sample_rate):
+        if getattr(runner, "family", None) is None:
+            raise InferenceError(
+                f"audio exceeds Whisper's {input_window:g}-second input window"
+            )
+        raise ASRError(f"audio exceeds the {input_window:g}-second input window")
     result = runner.transcribe(audio.samples, audio.sample_rate)
+
+    if isinstance(result, TranscriptionResult):
+        return _research_prediction(runner, record, audio, result, fingerprint)
+
+    # Legacy BaselineASR path: preserve the historical prediction schema.
     return {
         "schema_version": SCHEMA_VERSION,
         "utt_id": record.utt_id,
@@ -274,10 +308,63 @@ def _predict_one(
     }
 
 
+def _research_prediction(
+    runner: Any,
+    record: ManifestRecord,
+    audio: Any,
+    result: TranscriptionResult,
+    fingerprint: str,
+) -> dict[str, Any]:
+    diagnostics = dict(result.diagnostics)
+    is_whisper = runner.family == "whisper"
+    duration_s = float(result.audio_duration_s)
+    inference_s = float(result.inference_s)
+    hypothesis = result.hypothesis
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "utt_id": record.utt_id,
+        "audio_path": record.audio_path,
+        "hypothesis": hypothesis,
+        "model_id": runner.model_cfg.model_id,
+        "model_revision": runner.model_cfg.revision,
+        "config_fingerprint": fingerprint,
+        "dataset": record.dataset,
+        "dataset_config": record.config,
+        "split": record.split,
+        "speaker_id": record.speaker_id,
+        "language": runner.inference_cfg.language if is_whisper else None,
+        "task": runner.inference_cfg.task if is_whisper else None,
+        "num_beams": runner.inference_cfg.num_beams if is_whisper else None,
+        "max_new_tokens": runner.inference_cfg.max_new_tokens if is_whisper else None,
+        "use_cache": runner.inference_cfg.use_cache if is_whisper else None,
+        "audio_duration_s": round(duration_s, 3),
+        "audio_original_sample_rate": audio.original_sample_rate,
+        "audio_original_channels": audio.original_channels,
+        "resampled": audio.resampled,
+        "inference_s": round(inference_s, 3),
+        "real_time_factor": round(inference_s / duration_s, 3),
+        "generated_tokens": diagnostics.get("generated_tokens"),
+        "truncated": bool(diagnostics.get("truncated", False)),
+        "peak_rss_mb": diagnostics.get("peak_rss_mb"),
+        "asr_family": runner.family,
+        "decoder": diagnostics.get("decoder"),
+        "timing_method": runner.timing_method,
+        "artifact": {
+            "filename": runner.backend_cfg.artifact.filename,
+            "sha256": runner.backend_cfg.artifact.sha256,
+            "size": runner.backend_cfg.artifact.size,
+        },
+        "backend_diagnostics": diagnostics,
+        "status": "ok" if hypothesis else "empty",
+        "created_at": utc_now_iso(),
+    }
+
+
 def check_resume_meta(
     existing_meta: dict[str, Any],
     fingerprint: str,
     manifest_sha: str,
+    config: RunConfig | None = None,
 ) -> None:
     """Refuse to resume unless the run identity matches exactly."""
     if existing_meta.get("config_fingerprint") != fingerprint:
@@ -288,6 +375,19 @@ def check_resume_meta(
     )
     if recorded_sha != manifest_sha:
         raise PredictError("cannot resume: manifest differs from existing run")
+    if config is None:
+        return
+    run_config = existing_meta.get("run_config")
+    if isinstance(run_config, dict):
+        recorded_model = run_config.get("model") or {}
+        if recorded_model.get("model_id") != config.model.model_id:
+            raise PredictError("cannot resume: model differs from existing run")
+        if recorded_model.get("revision") != config.model.revision:
+            raise PredictError("cannot resume: model revision differs from existing run")
+        recorded_backend = run_config.get("backend")
+        expected_backend = config.backend.to_dict() if config.backend else None
+        if recorded_backend != expected_backend:
+            raise PredictError("cannot resume: backend configuration differs from existing run")
 
 
 def _read_meta(path: Path) -> dict[str, Any]:
