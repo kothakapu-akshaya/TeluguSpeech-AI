@@ -15,6 +15,7 @@ import numpy as np
 
 from teluguspeech.asr.artifacts import VerifiedArtifact, verify_artifact
 from teluguspeech.asr.base import TIMING_METHOD_E2E, ASRError, TranscriptionResult
+from teluguspeech.asr.threading import read_thread_settings
 from teluguspeech.config import BackendConfig, InferenceConfig, ModelConfig
 from teluguspeech.inference import peak_rss_mb
 
@@ -232,6 +233,7 @@ class Wav2Vec2CTCBackend:
     def metadata(self) -> dict[str, Any]:
         if self._model is None or self.artifact is None:
             raise ASRError("model is not loaded")
+        threads = read_thread_settings(self._torch)
         return {
             "family": self.family,
             "model_id": self.model_cfg.model_id,
@@ -244,7 +246,9 @@ class Wav2Vec2CTCBackend:
             "device": self.model_cfg.device,
             "dtype": self.model_cfg.dtype,
             "torch_version": getattr(self._torch, "__version__", None),
-            "torch_threads": int(self._torch.get_num_threads()),
+            "torch_threads": threads.intra_op,
+            "torch_intra_op_threads": threads.intra_op,
+            "torch_inter_op_threads": threads.inter_op,
             "parameter_count": int(sum(p.numel() for p in self._model.parameters())),
             "processor_load_s": round(self.processor_load_s, 3),
             "model_load_s": round(self.model_load_s, 3),

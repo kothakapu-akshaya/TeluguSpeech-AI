@@ -18,6 +18,10 @@ import struct
 from dataclasses import dataclass
 from pathlib import Path
 
+from teluguspeech.asr.trusted_identities import (
+    TrustedIdentity,
+    lookup_trusted_identity,
+)
 from teluguspeech.config import ArtifactConfig
 
 
@@ -83,7 +87,9 @@ def _trusted_blob_roots(repo_dir: Path) -> tuple[Path, ...]:
 
 _KNOWN_WEIGHT_FILES = (
     "model.safetensors",
+    "model.safetensors.index.json",
     "pytorch_model.bin",
+    "pytorch_model.bin.index.json",
     "flax_model.msgpack",
     "tf_model.h5",
     "rust_model.ot",
@@ -129,7 +135,13 @@ def _sha256_file(path: Path) -> str:
 
 
 def validate_safetensors_header(path: Path) -> dict:
-    """Read and validate the safetensors header without loading tensors."""
+    """Read and validate the safetensors header without loading tensors.
+
+    The header is untrusted input. Besides valid JSON, every tensor entry must
+    declare a dtype, a non-negative shape and two offsets that lie inside the
+    file's data section. This is a structural check only; it does not
+    authenticate the tensor bytes.
+    """
     size = path.stat().st_size
     with path.open("rb") as handle:
         raw_len = handle.read(8)
@@ -139,15 +151,85 @@ def validate_safetensors_header(path: Path) -> dict:
         if header_len == 0 or header_len > size - 8 or header_len > 100 * 1024 * 1024:
             raise ArtifactError(f"invalid safetensors header length {header_len} in {path}")
         header = handle.read(header_len)
+    if len(header) != header_len:
+        raise ArtifactError(f"safetensors header truncated: {path}")
     try:
         parsed = json.loads(header.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise ArtifactError(f"invalid safetensors JSON header in {path}: {exc}") from exc
-    if not isinstance(parsed, dict) or "__metadata__" in parsed and not isinstance(
-        parsed["__metadata__"], dict
-    ):
+    if not isinstance(parsed, dict):
         raise ArtifactError(f"invalid safetensors header structure in {path}")
+    metadata = parsed.get("__metadata__")
+    if metadata is not None and (
+        not isinstance(metadata, dict)
+        or not all(
+            isinstance(key, str) and isinstance(value, str)
+            for key, value in metadata.items()
+        )
+    ):
+        raise ArtifactError(f"invalid safetensors metadata in {path}")
+
+    data_length = size - 8 - header_len
+    for name, entry in parsed.items():
+        if name == "__metadata__":
+            continue
+        if not isinstance(name, str) or not isinstance(entry, dict):
+            raise ArtifactError(f"invalid safetensors tensor entry in {path}")
+        if not isinstance(entry.get("dtype"), str):
+            raise ArtifactError(f"safetensors tensor {name!r} has no dtype in {path}")
+        shape = entry.get("shape")
+        if not isinstance(shape, list) or not all(
+            isinstance(dim, int) and not isinstance(dim, bool) and dim >= 0 for dim in shape
+        ):
+            raise ArtifactError(f"safetensors tensor {name!r} has an invalid shape in {path}")
+        offsets = entry.get("data_offsets")
+        if (
+            not isinstance(offsets, list)
+            or len(offsets) != 2
+            or not all(isinstance(value, int) and not isinstance(value, bool) for value in offsets)
+        ):
+            raise ArtifactError(f"safetensors tensor {name!r} has invalid data offsets in {path}")
+        begin, end = offsets
+        if begin < 0 or end < begin or end > data_length:
+            raise ArtifactError(
+                f"safetensors tensor {name!r} data offsets {begin}:{end} exceed "
+                f"the data section of {data_length} bytes in {path}"
+            )
     return parsed
+
+
+def _require_trusted_identity(
+    model_id: str,
+    revision: str,
+    artifact: ArtifactConfig,
+    trusted: TrustedIdentity | None,
+) -> None:
+    """Require a weight file to match an independently recorded identity.
+
+    Non-weight files are not part of the artifact contract. When the configured
+    filename is a known weight file, the pinned identity must exist and match
+    exactly. This prevents a caller from supplying a self-consistent but
+    attacker-chosen SHA-256 for a pickle or safetensors weight.
+    """
+    if artifact.filename not in _KNOWN_WEIGHT_FILES:
+        return
+    if trusted is None:
+        raise ArtifactError(
+            f"no independently trusted identity for {model_id} @ {revision}; "
+            "refusing to load an unpinned weight file. Add a reviewed entry to "
+            "teluguspeech.asr.trusted_identities before using this checkpoint."
+        )
+    if (
+        trusted.filename != artifact.filename
+        or trusted.size != artifact.size
+        or trusted.sha256 != artifact.sha256
+        or trusted.format != artifact.format
+    ):
+        raise ArtifactError(
+            f"configured artifact identity for {model_id} @ {revision} does not "
+            "match the independently trusted pin "
+            f"({trusted.filename}, {trusted.size} bytes, sha256 {trusted.sha256})"
+        )
 
 
 def verify_artifact(
@@ -156,7 +238,14 @@ def verify_artifact(
     artifact: ArtifactConfig,
     cache_dir: str | Path | None = None,
 ) -> VerifiedArtifact:
-    """Verify a configured artifact and return its resolved path."""
+    """Verify a configured artifact and return its resolved path.
+
+    A weight file must match the independently recorded identity for the
+    pinned revision before its bytes are checked. This makes the trust anchor
+    the reviewed pin, not a caller-provided hash.
+    """
+    trusted = lookup_trusted_identity(model_id, revision)
+    _require_trusted_identity(model_id, revision, artifact, trusted)
     snapshot = resolve_snapshot_dir(model_id, revision, cache_dir)
     repo_dir = repository_cache_dir(model_id, cache_dir)
     competing = (

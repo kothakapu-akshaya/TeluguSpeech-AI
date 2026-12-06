@@ -26,6 +26,17 @@ from teluguspeech.asr.registry import (
     build_backend_for_config,
     input_window_s,
 )
+from teluguspeech.asr.threading import (
+    ThreadSettingError,
+    configure_thread_settings,
+    read_thread_settings,
+    require_thread_settings,
+)
+from teluguspeech.asr.trusted_identities import (
+    TRUSTED_IDENTITIES,
+    TrustedIdentity,
+    lookup_trusted_identity,
+)
 
 __all__ = [
     "ASRBackend",
@@ -34,11 +45,18 @@ __all__ = [
     "SUPPORTED_FAMILIES",
     "TIMING_METHOD_E2E",
     "TIMING_METHOD_LEGACY",
+    "TRUSTED_IDENTITIES",
+    "ThreadSettingError",
     "TranscriptionResult",
+    "TrustedIdentity",
     "VerifiedArtifact",
     "build_backend",
     "build_backend_for_config",
+    "configure_thread_settings",
     "input_window_s",
+    "lookup_trusted_identity",
+    "read_thread_settings",
+    "require_thread_settings",
     "resolve_snapshot_dir",
     "verify_artifact",
 ]

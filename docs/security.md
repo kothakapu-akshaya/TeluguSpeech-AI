@@ -21,6 +21,7 @@ Frontend `npm audit` reported zero vulnerabilities. Torch in the translation env
 ## Mitigations and limits
 
 - Local inference, pinned revisions, safetensors-only weight loading, local-files-only, authoritative LFS SHA-256 for weights, and a shared trusted artifact inventory for all non-LFS files.
+- Research ASR weight files must match an independently recorded pin by model ID and commit revision. An unpinned weight file is rejected before the cache path is read, so a caller cannot make an arbitrary pickle acceptable by supplying a matching hash. Safetensors headers are structurally validated but tensor bytes are not authenticated by the header.
 - Bounded JSON-over-stdio translation worker, explicit environment allowlist, credentials stripped, no shell, request validation, shared inference gate.
 - Translation readiness separately reports artifact presence and successful trusted-inventory verification. A present weight is not treated as verified until file inventory, sizes and SHA-256 values pass.
 - Translation artifact verification rejects symbolic links and unexpected nested directories or files. The acquisition utility uses independently recorded historical inventory hashes, not hashes freshly computed from an unverified local cache.

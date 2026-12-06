@@ -12,7 +12,12 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from teluguspeech.asr.base import ASRError, TranscriptionResult
+from teluguspeech.asr.base import (
+    TIMING_METHOD_E2E,
+    TIMING_METHOD_LEGACY,
+    ASRError,
+    TranscriptionResult,
+)
 from teluguspeech.asr.registry import build_backend, input_window_s
 from teluguspeech.audio import AudioError, load_audio
 from teluguspeech.config import RunConfig
@@ -366,7 +371,17 @@ def check_resume_meta(
     manifest_sha: str,
     config: RunConfig | None = None,
 ) -> None:
-    """Refuse to resume unless the run identity matches exactly."""
+    """Refuse to resume unless the run identity matches exactly.
+
+    The identity covers the configuration fingerprint, manifest, model ID,
+    pinned revision, backend artifact contract and timing boundary. A missing
+    or unrecognized identity field fails closed rather than being ignored.
+    """
+    schema = existing_meta.get("schema_version")
+    if schema is not None and schema != SCHEMA_VERSION:
+        raise PredictError(
+            f"cannot resume: unsupported run schema_version {schema!r}"
+        )
     if existing_meta.get("config_fingerprint") != fingerprint:
         raise PredictError("cannot resume: run configuration differs from existing run")
     recorded_manifest = existing_meta.get("manifest")
@@ -378,16 +393,35 @@ def check_resume_meta(
     if config is None:
         return
     run_config = existing_meta.get("run_config")
-    if isinstance(run_config, dict):
-        recorded_model = run_config.get("model") or {}
-        if recorded_model.get("model_id") != config.model.model_id:
-            raise PredictError("cannot resume: model differs from existing run")
-        if recorded_model.get("revision") != config.model.revision:
-            raise PredictError("cannot resume: model revision differs from existing run")
-        recorded_backend = run_config.get("backend")
-        expected_backend = config.backend.to_dict() if config.backend else None
-        if recorded_backend != expected_backend:
-            raise PredictError("cannot resume: backend configuration differs from existing run")
+    if not isinstance(run_config, dict):
+        raise PredictError("cannot resume: existing run has no run configuration record")
+    recorded_model = run_config.get("model")
+    if not isinstance(recorded_model, dict):
+        raise PredictError("cannot resume: existing run has no model identity record")
+    if recorded_model.get("model_id") != config.model.model_id:
+        raise PredictError("cannot resume: model differs from existing run")
+    if recorded_model.get("revision") != config.model.revision:
+        raise PredictError("cannot resume: model revision differs from existing run")
+    recorded_backend = run_config.get("backend")
+    expected_backend = config.backend.to_dict() if config.backend else None
+    if recorded_backend != expected_backend:
+        raise PredictError("cannot resume: backend configuration differs from existing run")
+    if config.backend is not None:
+        recorded_artifact = (recorded_backend or {}).get("artifact")
+        expected_artifact = config.backend.artifact.to_dict()
+        if recorded_artifact != expected_artifact:
+            raise PredictError("cannot resume: artifact identity differs from existing run")
+        recorded_timing = existing_meta.get("timing_method")
+        if recorded_timing != TIMING_METHOD_E2E:
+            raise PredictError(
+                "cannot resume: timing method differs from the existing research run"
+            )
+    else:
+        recorded_timing = existing_meta.get("timing_method")
+        if recorded_timing not in (None, TIMING_METHOD_LEGACY):
+            raise PredictError(
+                "cannot resume: legacy run has a non-legacy timing method"
+            )
 
 
 def _read_meta(path: Path) -> dict[str, Any]:

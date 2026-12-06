@@ -122,22 +122,42 @@ Before any research weight is loaded, the backend:
 
 1. Resolves the repository snapshot for the configured `model_id` and pinned
    `revision` inside the local Hugging Face cache.
-2. Resolves the configured weight file and accepts the normal cache symlink
+2. Compares the configured weight filename, size and SHA-256 with an
+   independently recorded pin in `teluguspeech.asr.trusted_identities`. A
+   weight file with no reviewed pin is rejected before any cache path is read.
+   This means a caller cannot make an arbitrary pickle or safetensors file
+   acceptable by supplying a hash that matches it.
+3. Resolves the configured weight file and accepts the normal cache symlink
    layout, including the hub-level `blobs/<prefix>/<hash>` store used by
    Xet-backed caches. Symlinks that escape the trusted cache blob roots are
    rejected.
-3. Verifies the file size and SHA-256 against the configuration.
-4. Validates the safetensors header when the artifact format is `safetensors`.
-5. Rejects a snapshot that contains a competing weight file (for example both
-   `model.safetensors` and `pytorch_model.bin`), because the loader could
-   otherwise select a different file.
-6. Loads the model from the **verified snapshot directory** with
+4. Verifies the file size and SHA-256 against the configuration.
+5. Validates the safetensors header structure when the artifact format is
+   `safetensors`: JSON shape, dtype, non-negative dimensions and data offsets
+   bounded by the file's data section. This is a structural check, not
+   authentication of tensor bytes.
+6. Rejects a snapshot that contains a competing weight file (for example both
+   `model.safetensors` and `pytorch_model.bin`, or a sharded index), because the
+   loader could otherwise select a different file.
+7. Loads the model from the **verified snapshot directory** with
    `local_files_only=True`, so the file that was checked is the file the loader
    selects.
 
 A missing file, size mismatch, checksum mismatch, unrecognized revision,
-invalid header or unsafe symlink aborts loading. There is no fallback to an
-unverified file.
+invalid header, unsafe symlink or unpinned weight aborts loading. There is no
+fallback to an unverified file. Adding a new research checkpoint requires a
+reviewed code change to the pinned identity table; there is no runtime
+registration or download path.
+
+## Thread settings
+
+Environment variables such as `OMP_NUM_THREADS` are requests, not proof.
+Research metadata records the effective intra-op and inter-op counts read back
+from torch (`torch_intra_op_threads`, `torch_inter_op_threads`). A controlled
+run that requires fixed threads must call
+`teluguspeech.asr.threading.require_thread_settings` and fail closed when the
+effective values differ from the frozen protocol.
+
 
 ## Diagnostics and prediction records
 

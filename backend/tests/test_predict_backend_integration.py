@@ -237,6 +237,7 @@ def test_resume_accepts_matching_backend_identity(tmp_path, monkeypatch):
     meta = {
         "config_fingerprint": config.fingerprint(),
         "manifest": {"sha256": predict.sha256_file(manifest)},
+        "timing_method": TIMING_METHOD_E2E,
         "run_config": config.to_dict(),
     }
     (out / "run_meta.json").write_text(json.dumps(meta), encoding="utf-8")
