@@ -15,12 +15,14 @@ import hashlib
 import json
 import os
 import struct
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from teluguspeech.asr.trusted_identities import (
     TrustedIdentity,
+    lookup_trusted_cache_alias,
     lookup_trusted_identity,
+    lookup_trusted_supporting_files,
 )
 from teluguspeech.config import ArtifactConfig
 
@@ -37,6 +39,10 @@ class VerifiedArtifact:
     snapshot_dir: Path
     sha256: str
     size: int
+    model_id: str | None = None
+    cache_model_id: str | None = None
+    via_alias: bool = False
+    supporting_sha256: dict[str, str] = field(default_factory=dict)
 
 
 def hub_cache_dir() -> Path:
@@ -57,22 +63,74 @@ def repository_cache_dir(model_id: str, cache_dir: str | Path | None = None) -> 
     return root / ("models--" + model_id.replace("/", "--"))
 
 
+def _snapshot_in(repo_dir: Path, revision: str) -> Path | None:
+    snapshot = repo_dir / "snapshots" / revision
+    return snapshot if snapshot.is_dir() else None
+
+
+def _require_contained_snapshot(snapshot: Path, repo_dir: Path, model_id: str) -> None:
+    try:
+        snapshot.resolve().relative_to(repo_dir.resolve())
+    except ValueError as exc:
+        raise ArtifactError(
+            f"snapshot directory for {model_id} escapes the model cache: {snapshot}"
+        ) from exc
+
+
 def resolve_snapshot_dir(
     model_id: str,
     revision: str,
     cache_dir: str | Path | None = None,
 ) -> Path:
+    """Resolve the canonical local snapshot for a pinned model.
+
+    This never consults an approved cache alias. Alias resolution is applied
+    only by :func:`verify_artifact`, which records the actual cache identity.
+    """
     repo_dir = repository_cache_dir(model_id, cache_dir)
-    snapshot = repo_dir / "snapshots" / revision
-    if not snapshot.is_dir():
+    snapshot = _snapshot_in(repo_dir, revision)
+    if snapshot is None:
         raise ArtifactError(
             f"no local snapshot for {model_id} @ {revision} under {repo_dir}"
         )
-    try:
-        snapshot.resolve().relative_to(repo_dir.resolve())
-    except ValueError as exc:
-        raise ArtifactError(f"snapshot directory escapes the model cache: {snapshot}") from exc
+    _require_contained_snapshot(snapshot, repo_dir, model_id)
     return snapshot
+
+
+def _resolve_verified_snapshot(
+    model_id: str,
+    revision: str,
+    cache_dir: str | Path | None,
+) -> tuple[Path, Path, str, bool]:
+    """Return ``(repo_dir, snapshot, cache_model_id, via_alias)``.
+
+    Canonical precedence is deterministic: when the canonical snapshot exists
+    it is the only candidate, so a later verification failure is never hidden
+    by falling back to the alias. The approved alias is consulted only when the
+    canonical snapshot is absent. If neither exists, this fails closed.
+    """
+    canonical_repo = repository_cache_dir(model_id, cache_dir)
+    canonical_snapshot = _snapshot_in(canonical_repo, revision)
+    if canonical_snapshot is not None:
+        _require_contained_snapshot(canonical_snapshot, canonical_repo, model_id)
+        return canonical_repo, canonical_snapshot, model_id, False
+
+    alias = lookup_trusted_cache_alias(model_id, revision)
+    if alias is None:
+        raise ArtifactError(
+            f"no local snapshot for {model_id} @ {revision} under {canonical_repo} "
+            "and no approved cache alias is recorded"
+        )
+    alias_repo = repository_cache_dir(alias.alias_model_id, cache_dir)
+    alias_snapshot = _snapshot_in(alias_repo, revision)
+    if alias_snapshot is None:
+        raise ArtifactError(
+            f"no local snapshot for {model_id} @ {revision} under {canonical_repo}, "
+            f"and the approved cache alias {alias.alias_model_id} has no snapshot "
+            f"for revision {revision} under {alias_repo}"
+        )
+    _require_contained_snapshot(alias_snapshot, alias_repo, alias.alias_model_id)
+    return alias_repo, alias_snapshot, alias.alias_model_id, True
 
 
 def _trusted_blob_roots(repo_dir: Path) -> tuple[Path, ...]:
@@ -232,6 +290,37 @@ def _require_trusted_identity(
         )
 
 
+def _verify_supporting_files(
+    model_id: str,
+    revision: str,
+    snapshot: Path,
+    repo_dir: Path,
+) -> dict[str, str]:
+    """Verify every required supporting file against its recorded identity.
+
+    Supporting-file hashes come from reviewed public model artifacts, never
+    from the run configuration or the local filesystem. A model without a
+    recorded supporting-file inventory is left to weight-only verification.
+    """
+    verified: dict[str, str] = {}
+    for expected in lookup_trusted_supporting_files(model_id, revision):
+        path = _resolve_artifact_path(snapshot, repo_dir, expected.filename, model_id)
+        size = path.stat().st_size
+        if size != expected.size:
+            raise ArtifactError(
+                f"supporting file size mismatch for {expected.filename}: "
+                f"expected {expected.size}, got {size}"
+            )
+        digest = _sha256_file(path)
+        if digest != expected.sha256:
+            raise ArtifactError(
+                f"supporting file SHA-256 mismatch for {expected.filename}: "
+                f"expected {expected.sha256}, got {digest}"
+            )
+        verified[expected.filename] = digest
+    return verified
+
+
 def verify_artifact(
     model_id: str,
     revision: str,
@@ -243,11 +332,17 @@ def verify_artifact(
     A weight file must match the independently recorded identity for the
     pinned revision before its bytes are checked. This makes the trust anchor
     the reviewed pin, not a caller-provided hash.
+
+    When the canonical cache snapshot is absent, an explicitly approved cache
+    alias for the exact pinned revision may be used. The canonical model
+    identity is retained in the returned record; ``cache_model_id`` records
+    the repository that actually supplied the files.
     """
     trusted = lookup_trusted_identity(model_id, revision)
     _require_trusted_identity(model_id, revision, artifact, trusted)
-    snapshot = resolve_snapshot_dir(model_id, revision, cache_dir)
-    repo_dir = repository_cache_dir(model_id, cache_dir)
+    repo_dir, snapshot, cache_model_id, via_alias = _resolve_verified_snapshot(
+        model_id, revision, cache_dir
+    )
     competing = (
         [
             name
@@ -282,4 +377,15 @@ def verify_artifact(
     # trust anchor is the exact size and SHA-256 above plus the pinned
     # revision. Only the explicitly configured file is ever accepted.
 
-    return VerifiedArtifact(path=path, snapshot_dir=snapshot, sha256=digest, size=size)
+    supporting = _verify_supporting_files(model_id, revision, snapshot, repo_dir)
+
+    return VerifiedArtifact(
+        path=path,
+        snapshot_dir=snapshot,
+        sha256=digest,
+        size=size,
+        model_id=model_id,
+        cache_model_id=cache_model_id,
+        via_alias=via_alias,
+        supporting_sha256=supporting,
+    )
