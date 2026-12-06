@@ -11,9 +11,9 @@ the pinned filename, size and SHA-256 exactly. New models are added here only
 through a reviewed code change; there is no runtime registration, discovery or
 download path.
 
-The hashes were recorded from the upstream repository metadata and the WP1/WP2
-private acquisition inventories. They are public artifact identities, not
-weight contents.
+The hashes were recorded from independently verified upstream artifact
+metadata and reviewed trusted model artifact verification records. They are
+public artifact identities, not weight contents.
 """
 
 from __future__ import annotations
@@ -69,21 +69,21 @@ TRUSTED_IDENTITIES: dict[tuple[str, str], TrustedIdentity] = {
         size=967099139,
         sha256="c78c51ce67e379fac27f6a457bf193f0bef276c637e26778f96450d8e44888b1",
         format="pytorch",
-        source="upstream LFS object digest recorded in the WP1/WP4 private inventories",
+        source="upstream LFS object digest recorded in trusted model artifact verification records",
     ),
     _MODEL_B: TrustedIdentity(
         filename="model.safetensors",
         size=966995080,
         sha256="1d7734884874f1a1513ed9aa760a4f8e97aaa02fd6d93a3a85d27b2ae9ca596b",
         format="safetensors",
-        source="upstream LFS object digest recorded in the WP2 private acquisition record",
+        source="upstream LFS object digest recorded in a trusted model artifact verification record",
     ),
     _MODEL_C: TrustedIdentity(
         filename="model.safetensors",
         size=377771080,
         sha256="e9df26af8b992112061c5f1105847f9f42f637d2ed0db86dea86ecdcf74312b6",
         format="safetensors",
-        source="upstream LFS object digest recorded in the WP1/WP2 private inventories",
+        source="upstream LFS object digest recorded in trusted model artifact verification records",
     ),
 }
 
