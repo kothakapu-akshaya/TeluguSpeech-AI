@@ -266,6 +266,7 @@ Potential future directions (not implemented): independent held-out ASR evaluati
 ## Documentation
 
 - [Evaluation protocol](docs/evaluation_protocol.md) — metrics, normalization and interpretation limits
+- [Research ASR backends](docs/asr_backends.md) — opt-in Whisper and CTC backends, artifact verification and timing boundaries
 - [Independent evaluation dataset preparation](docs/independent_evaluation_dataset.md) — private metadata, manifest/reference generation, validation and freezing
 - [Reproducibility](docs/reproducibility.md) — environment, commands and artifact hashes
 - [Security notes](docs/security.md) — dependency advisories and mitigations
