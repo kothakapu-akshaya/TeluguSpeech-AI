@@ -1,0 +1,84 @@
+{
+  "vocabulary": {
+    "కాది": 100,
+    "కాదా": 1,
+    "సురేషా": 50,
+    "సురేషి": 50,
+    "పాఠకులు": 100,
+    "పాఠకుల": 1
+  },
+  "probes": [
+    {
+      "probe_id": "negation_exact",
+      "category": "negation",
+      "text": "ఇది నిజం కాదు",
+      "expectation": "no_change"
+    },
+    {
+      "probe_id": "negation_near_neighbour",
+      "category": "negation",
+      "text": "అది అలా కాది",
+      "expectation": "no_change"
+    },
+    {
+      "probe_id": "numerals_and_quantities",
+      "category": "numerals",
+      "text": "ఐదు పుస్తకాలు 2024 సంవత్సరం",
+      "expectation": "no_change"
+    },
+    {
+      "probe_id": "latin_acronyms",
+      "category": "latin",
+      "text": "AI laptop software update",
+      "expectation": "no_change"
+    },
+    {
+      "probe_id": "repeated_emphasis",
+      "category": "emphasis",
+      "text": "చాలా చాలా బాగుంది",
+      "expectation": "no_change"
+    },
+    {
+      "probe_id": "two_repeats_are_not_a_loop",
+      "category": "emphasis",
+      "text": "మళ్ళీ మళ్ళీ చెప్పాను",
+      "expectation": "no_change"
+    },
+    {
+      "probe_id": "short_tokens",
+      "category": "short",
+      "text": "ఇది లో ఉంది",
+      "expectation": "no_change"
+    },
+    {
+      "probe_id": "person_name",
+      "category": "name",
+      "text": "సురేష్ ఇంటికి వెళ్ళాడు",
+      "expectation": "no_change"
+    },
+    {
+      "probe_id": "place_name",
+      "category": "name",
+      "text": "హైదరాబాద్ చాలా పెద్ద నగరం",
+      "expectation": "no_change"
+    },
+    {
+      "probe_id": "code_mixed_sentence",
+      "category": "code_mixed",
+      "text": "నా laptop లో software update అవుతోంది",
+      "expectation": "no_change"
+    },
+    {
+      "probe_id": "punctuation_attached",
+      "category": "punctuation",
+      "text": "మాట, మాట.",
+      "expectation": "no_change"
+    },
+    {
+      "probe_id": "positive_control",
+      "category": "control",
+      "text": "పాఠకుడు",
+      "expectation": "change"
+    }
+  ]
+}
