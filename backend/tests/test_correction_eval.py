@@ -21,12 +21,19 @@ def _load_fixture() -> dict:
 
 
 def test_align_tokens_match_substitution_insertion_and_deletion():
-    steps = align_tokens(["ఒక", "మాట"], ["ఒక", "కొత్త", "మాట"])
-    assert [step.operation for step in steps] == ["match", "insertion", "match"]
-    assert reference_correct_hypothesis_indices(["ఒక", "మాట"], ["ఒక", "కొత్త", "మాట"]) == {
-        0,
-        2,
-    }
+    insertion = align_tokens(["ఒక", "మాట"], ["ఒక", "కొత్త", "మాట"])
+    assert [step.operation for step in insertion] == ["match", "insertion", "match"]
+    assert reference_correct_hypothesis_indices(
+        ["ఒక", "మాట"], ["ఒక", "కొత్త", "మాట"]
+    ) == {0, 2}
+
+    substitution = align_tokens(["ఒక", "మాట"], ["ఒక", "కొత్త"])
+    assert [step.operation for step in substitution] == ["match", "substitution"]
+    assert reference_correct_hypothesis_indices(["ఒక", "మాట"], ["ఒక", "కొత్త"]) == {0}
+
+    deletion = align_tokens(["ఒక", "మాట"], ["ఒక"])
+    assert [step.operation for step in deletion] == ["match", "deletion"]
+    assert reference_correct_hypothesis_indices(["ఒక", "మాట"], ["ఒక"]) == {0}
 
 
 def test_overcorrection_counts_reference_correct_changes():
@@ -62,8 +69,9 @@ def test_safety_probe_fixture_expected_decisions_hold():
     vocabulary = FrequencyVocabulary(fixture["vocabulary"])
     observations = []
     for probe in fixture["probes"]:
-        lexical = correct_lexical_text(probe["text"], vocabulary)
-        repeated = collapse_repetitions(lexical.text)
+        # Mirror the implemented C4 order: C2 repetition removal, then C3.
+        repeated = collapse_repetitions(probe["text"])
+        lexical = correct_lexical_text(repeated.text, vocabulary)
         edits = len(lexical.edits) + len(repeated.removals)
         observations.append((probe["probe_id"], probe["expectation"], edits))
 

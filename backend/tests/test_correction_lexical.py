@@ -28,7 +28,9 @@ def _vocabulary() -> FrequencyVocabulary:
 
 def test_build_frequency_vocabulary_counts_only_telugu_tokens():
     vocabulary, stats = build_frequency_vocabulary(
-        ["ఒక మాట.", "laptop 2024 ఒక"]
+        ["ఒక మాట.", "laptop 2024 ఒక"],
+        source="synthetic test corpus",
+        license="CC-BY-SA-4.0",
     )
     assert vocabulary.frequencies == {"ఒక": 2, "మాట": 1}
     assert stats == {
@@ -40,6 +42,7 @@ def test_build_frequency_vocabulary_counts_only_telugu_tokens():
         "singleton_types": 1,
     }
     assert vocabulary.metadata["license"] == "CC-BY-SA-4.0"
+    assert vocabulary.metadata["source"] == "synthetic test corpus"
 
 
 def test_vocabulary_build_strips_literal_source_artifact_before_latin_count():
@@ -159,6 +162,20 @@ def test_vocabulary_payload_round_trip():
     assert restored.frequencies == vocabulary.frequencies
     assert restored.fingerprint() == vocabulary.fingerprint()
     assert restored.metadata == {"source": "synthetic"}
+
+
+def test_vocabulary_payload_rejects_tampered_fingerprint():
+    payload = _vocabulary().to_payload({"source": "synthetic"})
+    payload["frequencies"]["రాముడి"] = 999
+    with pytest.raises(LexicalCorrectionError, match="fingerprint"):
+        FrequencyVocabulary.from_payload(payload)
+
+
+def test_vocabulary_copies_input_mappings():
+    frequencies = {"రాముడి": 100}
+    vocabulary = FrequencyVocabulary(frequencies)
+    frequencies["రాముడి"] = 1
+    assert vocabulary.frequencies["రాముడి"] == 100
 
 
 def test_invalid_vocabulary_is_rejected():

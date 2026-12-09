@@ -87,6 +87,7 @@ def _score_layer(
     timings: list[float] = []
     cpu_timings: list[float] = []
     changed = 0
+    removed_utterances = 0
     corrections = 0
     over_numerator = 0
     over_denominator = 0
@@ -118,6 +119,8 @@ def _score_layer(
         edits = metadata.get("edits", ())
         removals = metadata.get("removals", ())
         corrections += len(edits) + sum(int(item["removed_tokens"]) for item in removals)
+        if removals:
+            removed_utterances += 1
         layer_diagnostics = metadata.get("diagnostics")
         if isinstance(layer_diagnostics, dict):
             for key in diagnostics:
@@ -126,7 +129,11 @@ def _score_layer(
                 else:
                     diagnostics[key] += int(layer_diagnostics.get(key, 0))
 
-        if layer in {"c3", "c4"}:
+        # Overcorrection is defined against raw C0 positions. C3 is
+        # token-preserving after formatting, so its indices map directly. C4
+        # removes repeated spans first, so its indices no longer map to C0; it
+        # is deliberately not assigned a misleading overcorrection rate.
+        if layer == "c3":
             base_tokens = metadata.get("base_tokens")
             if not isinstance(base_tokens, list):
                 over_skipped += 1
@@ -176,6 +183,7 @@ def _score_layer(
         "wer_counts": corpus["wer_counts"],
         "cer_counts": corpus["cer_counts"],
         "changed_utterances": changed,
+        "removed_utterances": removed_utterances,
         "corrections": corrections,
         "overcorrection": {
             "corrected_reference_correct_tokens": over_numerator,
@@ -194,7 +202,7 @@ def _score_layer(
 def _lexical_transform(
     vocabulary: FrequencyVocabulary,
     config: LexicalConfig,
-    candidate_cache: dict[tuple[str, int], list[tuple[str, int, int]]],
+    candidate_cache: dict[tuple[int, str, int], list[tuple[str, int, int]]],
     candidate_index: CandidateIndex,
 ) -> Callable[[dict[str, Any]], tuple[str, dict[str, Any]]]:
     def transform(row: dict[str, Any]) -> tuple[str, dict[str, Any]]:
@@ -237,7 +245,7 @@ def _repetition_transform(row: dict[str, Any]) -> tuple[str, dict[str, Any]]:
 def _combined_transform(
     vocabulary: FrequencyVocabulary,
     config: LexicalConfig,
-    candidate_cache: dict[tuple[str, int], list[tuple[str, int, int]]],
+    candidate_cache: dict[tuple[int, str, int], list[tuple[str, int, int]]],
     candidate_index: CandidateIndex,
 ) -> Callable[[dict[str, Any]], tuple[str, dict[str, Any]]]:
     def transform(row: dict[str, Any]) -> tuple[str, dict[str, Any]]:
@@ -342,6 +350,14 @@ def main() -> int:
 
     out_path = Path(args.out).expanduser()
     audit_path = Path(args.audit_out).expanduser() if args.audit_out else None
+    repo_root = Path(__file__).resolve().parents[1]
+    if audit_path is not None:
+        resolved_audit = audit_path.resolve()
+        if resolved_audit == repo_root or resolved_audit.is_relative_to(repo_root):
+            raise SystemExit(
+                "refusing to write raw-transcript correction audit inside the repository; "
+                "choose an external private path"
+            )
     for path in (out_path, audit_path):
         if path is not None and path.exists() and not args.overwrite:
             raise SystemExit(f"refusing to overwrite existing output: {path}")
@@ -377,7 +393,7 @@ def main() -> int:
         json.loads(vocabulary_path.read_text(encoding="utf-8"))
     )
     candidate_index = CandidateIndex(vocabulary)
-    candidate_cache: dict[tuple[str, int], list[tuple[str, int, int]]] = {}
+    candidate_cache: dict[tuple[int, str, int], list[tuple[str, int, int]]] = {}
 
     audit: list[dict[str, Any]] = []
     layers: dict[str, dict[str, Any]] = {}
@@ -476,13 +492,18 @@ def main() -> int:
     # both are recorded, and the gate uses CPU time with that limitation stated.
     latency_ok = c3["latency_cpu"]["p95_ms"] < LATENCY_TARGET_MS
     memory_ok = process_peak_rss_mib < MEMORY_TARGET_MIB
-    over_ok = overcorrection is not None and overcorrection <= OVERCORRECTION_LIMIT
+    over_ok = (
+        overcorrection is not None
+        and overcorrection <= OVERCORRECTION_LIMIT
+        and c3["overcorrection"]["skipped_utterances"] == 0
+        and c3["overcorrection"]["reference_correct_tokens"] > 0
+    )
     cer_ok = cer_change_pp <= CER_REGRESSION_LIMIT_PP
     wer_ok = wer_gain_pp >= WER_IMPROVEMENT_TARGET_PP
     c3_gate = "pass" if all([wer_ok, cer_ok, over_ok, latency_ok, memory_ok]) else "fail"
     if overcorrection is None:
         c3_gate = "inconclusive"
-    c2_gate = "synthetic_only" if c2["changed_utterances"] < 2 else "has_dev_loops"
+    c2_gate = "synthetic_only" if c2["removed_utterances"] < 2 else "has_dev_loops"
 
     result = {
         "schema_version": 1,
@@ -514,10 +535,15 @@ def main() -> int:
             "c3_wer_gain_pp": round(wer_gain_pp, 3),
             "c3_cer_change_pp": round(cer_change_pp, 3),
             "c3_overcorrection_rate": overcorrection,
+            "c3_overcorrection_coverage_ok": (
+                c3["overcorrection"]["skipped_utterances"] == 0
+                and c3["overcorrection"]["reference_correct_tokens"] > 0
+            ),
             "c3_latency_p95_ms": c3["latency_cpu"]["p95_ms"],
             "c3_latency_wall_p95_ms": c3["latency"]["p95_ms"],
             "c3_latency_method": "cpu_process_time (wall recorded; run may be CPU-quota throttled)",
             "c3_memory_peak_mib": round(process_peak_rss_mib, 3),
+            "c3_memory_method": "whole-process peak RSS, not incremental",
             "c3_wer_target_pp": WER_IMPROVEMENT_TARGET_PP,
             "c3_cer_limit_pp": CER_REGRESSION_LIMIT_PP,
             "c3_overcorrection_limit": OVERCORRECTION_LIMIT,
@@ -531,7 +557,7 @@ def main() -> int:
     print(f"utterances={c1['utterances']}")
     print(f"C0 WER={100 * c0['wer']:.2f}% CER={100 * c0['cer']:.2f}%")
     print(f"C1 WER={100 * c1_wer:.2f}% CER={100 * c1_cer:.2f}%")
-    print(f"C2 WER={100 * c2['wer']:.2f}% CER={100 * c2['cer']:.2f}% loops={c2['changed_utterances']}")
+    print(f"C2 WER={100 * c2['wer']:.2f}% CER={100 * c2['cer']:.2f}% loops={c2['removed_utterances']}")
     print(f"C3 WER={100 * c3_wer:.2f}% CER={100 * c3_cer:.2f}% corrections={c3['corrections']}")
     print(f"C4 WER={100 * c4['wer']:.2f}% CER={100 * c4['cer']:.2f}%")
     print(f"selected={selection_status} config={_config_dict(selected_config)}")

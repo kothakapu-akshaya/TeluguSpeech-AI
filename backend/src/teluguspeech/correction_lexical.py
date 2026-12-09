@@ -102,6 +102,10 @@ class FrequencyVocabulary:
     def __post_init__(self) -> None:
         if not self.frequencies:
             raise LexicalCorrectionError("vocabulary must not be empty")
+        # Defensive copies keep the frozen object genuinely immutable even if a
+        # caller retains the dicts it passed in.
+        object.__setattr__(self, "frequencies", dict(self.frequencies))
+        object.__setattr__(self, "metadata", dict(self.metadata))
         for token, count in self.frequencies.items():
             if not is_telugu_token(token):
                 raise LexicalCorrectionError(f"vocabulary token is not Telugu: {token!r}")
@@ -150,15 +154,25 @@ class FrequencyVocabulary:
         metadata = payload.get("metadata", {})
         if not isinstance(metadata, dict):
             raise LexicalCorrectionError("vocabulary metadata must be an object")
-        return cls(
+        vocabulary = cls(
             frequencies={str(key): int(value) for key, value in frequencies.items()},
             version=str(payload.get("vocabulary_version", VOCABULARY_VERSION)),
             metadata=metadata,
         )
+        stored_fingerprint = payload.get("vocabulary_fingerprint")
+        if stored_fingerprint is not None and stored_fingerprint != vocabulary.fingerprint():
+            raise LexicalCorrectionError(
+                "vocabulary fingerprint does not match the loaded frequency table"
+            )
+        return vocabulary
 
 
 def build_frequency_vocabulary(
     texts: Iterable[str],
+    *,
+    source: str = "unspecified training text",
+    license: str = "unspecified",
+    usage: str = "private research only; derived frequency artifact not for redistribution",
 ) -> tuple[FrequencyVocabulary, dict[str, int]]:
     """Build a Telugu frequency table from authorized training transcripts.
 
@@ -192,9 +206,9 @@ def build_frequency_vocabulary(
     stats["types"] = len(frequencies)
     stats["singleton_types"] = sum(1 for count in frequencies.values() if count == 1)
     metadata = {
-        "source": "OpenSLR SLR66 train split (sentence-disjoint split v1)",
-        "license": "CC-BY-SA-4.0",
-        "usage": "private research only; derived frequency artifact not for redistribution",
+        "source": source,
+        "license": license,
+        "usage": usage,
         **stats,
     }
     return FrequencyVocabulary(frequencies=dict(frequencies), metadata=metadata), stats
@@ -442,7 +456,7 @@ def correct_lexical_text(
     vocabulary: FrequencyVocabulary,
     config: LexicalConfig | None = None,
     *,
-    candidate_cache: dict[tuple[str, int], list[tuple[str, int, int]]] | None = None,
+    candidate_cache: dict[tuple[int, str, int], list[tuple[str, int, int]]] | None = None,
     candidate_index: CandidateIndex | None = None,
 ) -> LexicalResult:
     """Apply at most a bounded number of high-margin OOV token substitutions.
@@ -467,7 +481,7 @@ def correct_lexical_text(
             if not _is_eligible(token, vocabulary):
                 continue
             considered += 1
-            cache_key = (token, config.max_edit_distance(token))
+            cache_key = (id(vocabulary), token, config.max_edit_distance(token))
             if candidate_cache is not None and cache_key in candidate_cache:
                 candidates = candidate_cache[cache_key]
             else:

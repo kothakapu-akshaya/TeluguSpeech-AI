@@ -30,6 +30,16 @@ def main() -> int:
         default="SLR66 train",
         help="metadata label for the source split (default: SLR66 train)",
     )
+    parser.add_argument(
+        "--source-label",
+        default="OpenSLR SLR66 train split (sentence-disjoint split v1)",
+        help="metadata source label recorded in the artifact",
+    )
+    parser.add_argument(
+        "--license-label",
+        default="CC-BY-SA-4.0",
+        help="metadata license label recorded in the artifact",
+    )
     parser.add_argument("--overwrite", action="store_true", help="replace an existing artifact")
     args = parser.parse_args()
 
@@ -55,7 +65,11 @@ def main() -> int:
         seen.add(utt_id)
         texts.append(text)
 
-    vocabulary, stats = build_frequency_vocabulary(texts)
+    vocabulary, stats = build_frequency_vocabulary(
+        texts,
+        source=args.source_label,
+        license=args.license_label,
+    )
     source_sha = sha256_file(references_path)
     payload = vocabulary.to_payload(
         {
