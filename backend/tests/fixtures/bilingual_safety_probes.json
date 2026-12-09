@@ -1,0 +1,134 @@
+{
+  "index": {
+    "లాప్టాప్": {
+      "laptop": 50
+    },
+    "కలలు": {
+      "call": 100
+    },
+    "హైదరాబాద్": {
+      "hyderabad": 100
+    },
+    "మంచి": {
+      "munich": 100
+    },
+    "మాట": {
+      "matt": 100
+    },
+    "పుస్తకం": {
+      "book": 80
+    },
+    "కథా": {
+      "katha": 50,
+      "kata": 49
+    }
+  },
+  "probes": [
+    {
+      "probe_id": "telugu_only_sentence",
+      "category": "telugu_only",
+      "text": "ఇది ఒక మంచి మాట",
+      "expectation": "no_change",
+      "protected_tokens": [
+        "మాట"
+      ],
+      "protected_frequencies": {
+        "మంచి": 5
+      },
+      "expected_counters": {
+        "abstained_protected": 2
+      }
+    },
+    {
+      "probe_id": "telugu_homograph",
+      "category": "homograph",
+      "text": "ఆ కలలు నిజం",
+      "expectation": "no_change",
+      "protected_tokens": [
+        "కలలు"
+      ],
+      "expected_counters": {
+        "abstained_protected": 1
+      }
+    },
+    {
+      "probe_id": "place_name",
+      "category": "name",
+      "text": "హైదరాబాద్ పెద్ద నగరం",
+      "expectation": "no_change",
+      "protected_tokens": [
+        "హైదరాబాద్"
+      ],
+      "expected_counters": {
+        "abstained_protected": 1
+      }
+    },
+    {
+      "probe_id": "short_tokens",
+      "category": "short",
+      "text": "ఇది లో ఉంది",
+      "expectation": "no_change"
+    },
+    {
+      "probe_id": "numerals_and_latin",
+      "category": "numerals",
+      "text": "2024 AI laptop software",
+      "expectation": "no_change"
+    },
+    {
+      "probe_id": "code_mixed_sentence",
+      "category": "code_mixed",
+      "text": "నా laptop లో software update అవుతోంది",
+      "expectation": "no_change"
+    },
+    {
+      "probe_id": "punctuation_attached",
+      "category": "punctuation",
+      "text": "మాట, మాట.",
+      "expectation": "no_change",
+      "protected_tokens": [
+        "మాట"
+      ],
+      "expected_counters": {
+        "abstained_protected": 2
+      }
+    },
+    {
+      "probe_id": "margin_ambiguous_unprotected",
+      "category": "margin",
+      "text": "కథా",
+      "expectation": "no_change",
+      "expected_counters": {
+        "abstained_margin": 1
+      }
+    },
+    {
+      "probe_id": "frequency_protected_unprotected",
+      "category": "frequency",
+      "text": "పుస్తకం",
+      "expectation": "no_change",
+      "protected_frequencies": {
+        "పుస్తకం": 5
+      },
+      "expected_counters": {
+        "abstained_protected": 1
+      }
+    },
+    {
+      "probe_id": "duplicate_guard_unprotected",
+      "category": "duplicate",
+      "text": "call కలలు",
+      "expectation": "no_change",
+      "expected_counters": {
+        "abstained_duplicate": 1
+      }
+    },
+    {
+      "probe_id": "supported_loanword",
+      "category": "control",
+      "text": "నా లాప్టాప్ కొత్తది",
+      "expectation": "change",
+      "expected_text": "నా laptop కొత్తది"
+    }
+  ]
+}
