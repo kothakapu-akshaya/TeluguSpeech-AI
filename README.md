@@ -273,6 +273,7 @@ Potential future directions (not implemented): independent held-out ASR evaluati
 - [Troubleshooting](docs/troubleshooting.md) — setup and runtime diagnostics
 - [Model and dataset attribution](docs/model_and_dataset_attribution.md) — upstream licenses and redistribution notes
 - [Bilingual transcript restoration](docs/bilingual_restoration.md) — opt-in, research-only native-to-Latin loanword restoration and its safety gates
+- [Code-switching hybrid recognition](docs/code_switching.md) — opt-in script-aware reconciliation, candidate verification and evaluation gates
 
 Internal implementation plans, progress logs, research decisions, individual stage reports and proposals are intentionally excluded from this initial publication; essential methodology, results, limitations and security disclosures are retained in the documents above and in this README.
 
