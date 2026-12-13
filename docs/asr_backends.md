@@ -225,6 +225,21 @@ present, so acquisition cannot happen implicitly during prediction. Resume
 checks reject a changed model, revision, backend, artifact or manifest
 identity.
 
+## Opt-in adapter application
+
+A verified PEFT/LoRA adapter can be applied to the research Whisper backend
+without changing the production path. Set `TELUGUSPEECH_WHISPER_ADAPTER` to an
+adapter directory containing `adapter_manifest.json` and
+`adapter_model.safetensors`. The manifest must record the pinned base model and
+revision plus the weights SHA-256; both are verified before PEFT is imported or
+weights are loaded. If verification fails, loading stops with an explicit
+error.
+
+When the variable is unset, no adapter code imports PEFT and no adapter is
+loaded. Roll back by unsetting the variable and restarting the process. The
+adapter path, mode and verified base pin appear in backend metadata and
+diagnostics; the production application does not read this variable.
+
 ## Scope
 
 This interface supports controlled research evaluation. It does not change the
