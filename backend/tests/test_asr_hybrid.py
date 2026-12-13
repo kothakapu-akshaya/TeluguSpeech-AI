@@ -128,6 +128,76 @@ def test_reconcile_handles_empty_hypotheses():
     assert reconcile_hypotheses("", MIXED).reason == "primary_empty"
 
 
+def test_reconcile_rejects_repetition_loop():
+    looped = "నేను home home home home home కి వెళ్తున్నాను"
+    result = reconcile_hypotheses(PURE_TELUGU, looped)
+    assert result.selected == "primary"
+    assert result.reason == "secondary_repetition_loop"
+
+
+def test_reconcile_accepts_native_loanword_replacement():
+    # Regression guard: replacing a Telugu-script English loanword with the
+    # Latin word removes one Telugu token but must still be accepted.
+    primary = "నేను ఆఫీస్ కి వెళ్తున్నాను"
+    secondary = "నేను office కి వెళ్తున్నాను"
+    result = reconcile_hypotheses(primary, secondary)
+    assert result.selected == "secondary"
+    assert result.reason == "english_gain_with_telugu_preserved"
+
+
+def test_reconcile_rejects_unjustified_telugu_token_loss():
+    # Two Telugu tokens vanish but only one Latin token is gained.
+    primary = "నేను ఆఫీస్ కి వెళ్తున్నాను ఈ రోజు"
+    secondary = "నేను office కి ఈ"
+    result = reconcile_hypotheses(primary, secondary)
+    assert result.selected == "primary"
+    assert result.reason in {"telugu_token_loss", "telugu_char_loss"}
+
+
+def test_reconcile_short_output_is_not_a_loop():
+    result = reconcile_hypotheses("నేను ఇంటికి", "home home")
+    assert result.reason != "secondary_repetition_loop"
+
+
+def test_reconcile_rejects_length_explosion():
+    long_secondary = " ".join([MIXED] * 4)
+    result = reconcile_hypotheses(PURE_TELUGU, long_secondary)
+    assert result.selected == "primary"
+    assert result.reason == "secondary_too_long"
+
+
+def test_reconcile_rejects_telugu_character_loss():
+    # Token count is preserved but the Telugu span is gutted (truncation-like).
+    primary = "నేను ఇంటికి వెళ్తున్నాను ఈ రోజు సాయంత్రం వస్తాను"
+    secondary = "నే ఇం వె ఈ రో ళ సా వ home"
+    result = reconcile_hypotheses(primary, secondary)
+    assert result.selected == "primary"
+    assert result.reason == "telugu_char_loss"
+
+
+def test_reconcile_allows_native_word_substitution():
+    # Replacing a native-script loanword with Latin must still be accepted.
+    result = reconcile_hypotheses(PURE_TELUGU, MIXED)
+    assert result.selected == "secondary"
+    assert result.reason == "english_gain_with_telugu_preserved"
+
+
+def test_reconcile_config_validates_new_bounds():
+    with pytest.raises(ValueError, match="max_length_ratio"):
+        ReconciliationConfig(max_length_ratio=0.5)
+    with pytest.raises(ValueError, match="max_dominant_token_ratio"):
+        ReconciliationConfig(max_dominant_token_ratio=1.5)
+    with pytest.raises(ValueError, match="min_telugu_char_retention"):
+        ReconciliationConfig(min_telugu_char_retention=-0.1)
+
+
+def test_reconcile_config_records_guard_values():
+    recorded = ReconciliationConfig().to_dict()
+    assert recorded["max_length_ratio"] == 2.0
+    assert recorded["max_dominant_token_ratio"] == 0.5
+    assert recorded["min_telugu_char_retention"] == 0.75
+
+
 def test_escalation_policies():
     pure = script_profile(PURE_TELUGU)
     mixed = script_profile(MIXED)
@@ -233,3 +303,23 @@ def test_hybrid_metadata_reports_policy_and_reconciliation():
     assert metadata["hybrid"]["policy"] == "never"
     assert metadata["hybrid"]["secondary_loaded"] is False
     assert metadata["hybrid"]["reconciliation"]["min_english_gain"] == 1
+
+
+def test_hybrid_reports_escalation_rate():
+    primary = FakeBackend(PURE_TELUGU)
+    backend = HybridBackend(primary, lambda: FakeBackend(MIXED), policy="on_zero_latin")
+    for _ in range(4):
+        backend.transcribe(_samples(), 16_000)
+    counters = backend.metadata()["hybrid"]["counters"]
+    assert counters["utterances"] == 4
+    assert counters["escalations"] == 4
+    assert counters["escalation_rate"] == 1.0
+
+
+def test_hybrid_zero_escalation_rate_when_policy_never():
+    primary = FakeBackend(PURE_TELUGU)
+    backend = HybridBackend(primary, lambda: FakeBackend(MIXED))
+    backend.transcribe(_samples(), 16_000)
+    counters = backend.metadata()["hybrid"]["counters"]
+    assert counters["escalations"] == 0
+    assert counters["escalation_rate"] == 0.0

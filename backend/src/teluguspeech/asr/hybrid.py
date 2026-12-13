@@ -15,6 +15,7 @@ application, and its escalation policy defaults to ``"never"``.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Any
@@ -33,6 +34,7 @@ TELUGU_END = 0x0C7F
 REPLACEMENT_CHARACTER = "\ufffd"
 
 ESCALATION_POLICIES = ("never", "always", "on_zero_latin")
+LOOP_CHECK_MIN_TOKENS = 4
 
 
 def _is_telugu(char: str) -> bool:
@@ -54,6 +56,7 @@ class ScriptProfile:
     latin_tokens: int = 0
     mixed_tokens: int = 0
     replacement_chars: int = 0
+    dominant_token_ratio: float = 0.0
 
     @property
     def has_telugu(self) -> bool:
@@ -88,6 +91,7 @@ class ScriptProfile:
             "replacement_chars": self.replacement_chars,
             "telugu_ratio": round(self.telugu_ratio, 6),
             "latin_ratio": round(self.latin_ratio, 6),
+            "dominant_token_ratio": round(self.dominant_token_ratio, 6),
             "is_mixed": self.is_mixed,
         }
 
@@ -114,6 +118,7 @@ def script_profile(text: str) -> ScriptProfile:
             telugu_tokens += 1
         elif has_latin:
             latin_tokens += 1
+    dominant = max(Counter(tokens).values()) / len(tokens) if tokens else 0.0
     return ScriptProfile(
         telugu_chars=telugu_chars,
         latin_chars=latin_chars,
@@ -122,6 +127,7 @@ def script_profile(text: str) -> ScriptProfile:
         latin_tokens=latin_tokens,
         mixed_tokens=mixed_tokens,
         replacement_chars=replacement_chars,
+        dominant_token_ratio=dominant,
     )
 
 
@@ -133,6 +139,9 @@ class ReconciliationConfig:
     max_telugu_token_loss: float = 0.0
     min_secondary_telugu_ratio: float = 0.5
     reject_replacement_chars: bool = True
+    max_length_ratio: float = 2.0
+    max_dominant_token_ratio: float = 0.5
+    min_telugu_char_retention: float = 0.75
 
     def __post_init__(self) -> None:
         if self.min_english_gain < 0:
@@ -141,6 +150,12 @@ class ReconciliationConfig:
             raise ValueError("max_telugu_token_loss must be within [0, 1]")
         if not 0.0 <= self.min_secondary_telugu_ratio <= 1.0:
             raise ValueError("min_secondary_telugu_ratio must be within [0, 1]")
+        if self.max_length_ratio < 1.0:
+            raise ValueError("max_length_ratio must be at least 1.0")
+        if not 0.0 <= self.max_dominant_token_ratio <= 1.0:
+            raise ValueError("max_dominant_token_ratio must be within [0, 1]")
+        if not 0.0 <= self.min_telugu_char_retention <= 1.0:
+            raise ValueError("min_telugu_char_retention must be within [0, 1]")
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -148,6 +163,9 @@ class ReconciliationConfig:
             "max_telugu_token_loss": self.max_telugu_token_loss,
             "min_secondary_telugu_ratio": self.min_secondary_telugu_ratio,
             "reject_replacement_chars": self.reject_replacement_chars,
+            "max_length_ratio": self.max_length_ratio,
+            "max_dominant_token_ratio": self.max_dominant_token_ratio,
+            "min_telugu_char_retention": self.min_telugu_char_retention,
         }
 
 
@@ -206,18 +224,30 @@ def reconcile_hypotheses(
         return result("primary", "secondary_empty")
     if cfg.reject_replacement_chars and secondary_profile.replacement_chars:
         return result("primary", "secondary_replacement_chars")
+    if (
+        secondary_profile.tokens >= LOOP_CHECK_MIN_TOKENS
+        and secondary_profile.dominant_token_ratio > cfg.max_dominant_token_ratio
+    ):
+        return result("primary", "secondary_repetition_loop")
     if not primary:
         return result("secondary", "primary_empty")
+    if (
+        primary_profile.tokens
+        and secondary_profile.tokens > cfg.max_length_ratio * primary_profile.tokens
+    ):
+        return result("primary", "secondary_too_long")
 
     english_gain = secondary_profile.latin_tokens - primary_profile.latin_tokens
     if english_gain < cfg.min_english_gain:
         return result("primary", "insufficient_english_gain")
 
     if primary_profile.telugu_tokens:
-        loss = (
-            primary_profile.telugu_tokens - secondary_profile.telugu_tokens
-        ) / primary_profile.telugu_tokens
-        if loss > cfg.max_telugu_token_loss:
+        # A gained Latin token may legitimately replace one Telugu-script
+        # token (a transliterated English loanword). Only losses beyond that
+        # allowance count as unjustified Telugu loss.
+        loss_count = primary_profile.telugu_tokens - secondary_profile.telugu_tokens
+        unjustified = loss_count - max(0, english_gain)
+        if unjustified > cfg.max_telugu_token_loss * primary_profile.telugu_tokens:
             return result("primary", "telugu_token_loss")
         if secondary_profile.telugu_tokens == 0:
             return result("primary", "telugu_script_lost")
@@ -226,6 +256,9 @@ def reconcile_hypotheses(
             and primary_profile.telugu_ratio >= cfg.min_secondary_telugu_ratio
         ):
             return result("primary", "secondary_script_collapse")
+        retained = secondary_profile.telugu_chars / primary_profile.telugu_chars
+        if retained < cfg.min_telugu_char_retention:
+            return result("primary", "telugu_char_loss")
 
     return result("secondary", "english_gain_with_telugu_preserved")
 
@@ -269,6 +302,8 @@ class HybridBackend:
         self.reconciliation = reconciliation or ReconciliationConfig()
         self._secondary: ASRBackend | None = None
         self._closed = False
+        self.utterances = 0
+        self.escalations = 0
 
     @property
     def model_cfg(self) -> Any:
@@ -319,6 +354,9 @@ class HybridBackend:
         primary_result = self.primary.transcribe(samples, sample_rate)
         profile = script_profile(primary_result.hypothesis)
         escalated = should_escalate(self.policy, profile)
+        self.utterances += 1
+        if escalated:
+            self.escalations += 1
         if not escalated:
             return TranscriptionResult(
                 hypothesis=primary_result.hypothesis,
@@ -370,8 +408,17 @@ class HybridBackend:
             "policy": self.policy,
             "secondary_loaded": self.secondary_loaded,
             "reconciliation": self.reconciliation.to_dict(),
+            "counters": self._counters(),
         }
         return data
+
+    def _counters(self) -> dict[str, Any]:
+        rate = self.escalations / self.utterances if self.utterances else 0.0
+        return {
+            "utterances": self.utterances,
+            "escalations": self.escalations,
+            "escalation_rate": round(rate, 6),
+        }
 
     def diagnostics(self) -> dict[str, Any]:
         return {
@@ -380,6 +427,7 @@ class HybridBackend:
                 "policy": self.policy,
                 "secondary_loaded": self.secondary_loaded,
                 "reconciliation": self.reconciliation.to_dict(),
+                "counters": self._counters(),
             },
         }
 
@@ -395,6 +443,7 @@ class HybridBackend:
 
 __all__ = [
     "ESCALATION_POLICIES",
+    "LOOP_CHECK_MIN_TOKENS",
     "HybridBackend",
     "ReconciliationConfig",
     "ReconciliationResult",

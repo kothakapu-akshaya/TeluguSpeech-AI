@@ -10,10 +10,10 @@ unless a caller explicitly builds the hybrid backend.
 - The enhancement is a **script-aware reconciliation layer**, not a new ASR
   architecture and not a trained model.
 - Implementation and synthetic unit tests are complete.
-- Model-level evaluation is **not** complete. No WER, CER, English-token
-  precision/recall or latency claim is made by this document.
-- Evaluation is blocked on owner approval for a secondary model and for
-  authorized development-data inference.
+- Model-level evaluation is **not** complete and **not** started. No WER, CER,
+  English-token precision/recall or latency claim is made by this document.
+- Two licence-clear bilingual candidates are verified (§2). Evaluation is
+  prepared and awaits owner approval to download weights and run inference.
 
 Implementation: `backend/src/teluguspeech/asr/hybrid.py`.
 Tests: `backend/tests/test_asr_hybrid.py` (no model loading).
@@ -25,15 +25,18 @@ config-selectable registry family.
 | Candidate | Licence | Access | Role / assessment |
 |---|---|---|---|
 | `vasista22/whisper-telugu-small` | Apache-2.0 | Public; cached locally | Primary Telugu model. Telugu-finetuned; often renders spoken English in Telugu script. |
-| `openai/whisper-small` | Apache-2.0 | Public; weights not cached locally | Possible secondary English-capable candidate. Previously rejected as a Telugu-only model (dev WER 204.35%); only viable as a secondary view. Requires owner-approved download. |
-| `ai4bharat/indic-conformer-600m-multilingual` | MIT | Gated; authentication required | Indic multilingual ASR. No verified Latin-English code-switch output; custom ONNX runtime; not usable without access approval and extra integration. |
-| `ai4bharat/indic-seamless` | CC-BY-NC-4.0 | Gated | Rejected for integration: non-commercial licence. |
-| `viswamaicoe/swecha-gonthuka-asr` | Unresolved | Public; cached locally | Telugu CTC model; not a bilingual candidate; licence/provenance still unresolved. |
-| `viswamaicoe/vachik-spanda-telugu-callcentre-5M` | CC-BY-4.0 | Public; cached locally | Text-to-speech model, not ASR; rejected for this task. |
+| `prasadvittaldev/svanita-0.6b` | CC-BY-4.0 | Public, ungated | **Preferred bilingual candidate.** FastConformer + TDT, ~622M, `ParakeetForTDT`. Emits Telugu in native script and code-switched English in Latin script. Claims faster-than-real-time CPU decoding. Requires `transformers>=5.12.1`; the local stack (5.5.0) has no `ParakeetForTDT`, so it is not loadable locally. |
+| `balasriharsha/dragonfly` | MIT | Public, ungated | **Alternative bilingual candidate.** Whisper-large-v3-turbo fine-tune, 809M, `WhisperForConditionalGeneration` — loadable by the existing `whisper` backend family with no new code. Emits Latin-script English plus punctuation. Also ships a whisper.cpp GGML file. |
+| `openai/whisper-small` | Apache-2.0 | Public; weights not cached | Previously rejected as a Telugu-only model (dev WER 204.35%); superseded by the two candidates above. |
+| `ai4bharat/indic-conformer-600m-multilingual` | MIT | Gated | No verified Latin-English code-switch output; custom runtime. Not usable without access approval. |
+| `ai4bharat/indic-seamless` | CC-BY-NC-4.0 | Gated | Rejected: non-commercial licence. |
+| `viswamaicoe/swecha-gonthuka-asr` | Unresolved | Public; cached | Telugu CTC; not bilingual; licence unresolved. |
+| `viswamaicoe/vachik-spanda-telugu-callcentre-5M` | CC-BY-4.0 | Public; cached | Text-to-speech model; rejected. |
 
-**Conclusion:** no verified, locally available, licence-clear Telugu–English
-bilingual ASR model is currently available. Model-level comparison must wait
-for explicit approval.
+**Conclusion:** two licence-clear, ungated Telugu–English candidates now exist.
+Neither is verified by this project on its own audio; their published WER is
+vendor-reported and is not treated as evidence here. Weights are not downloaded
+or distributed by this repository.
 
 ## 3. Enhancement design
 
@@ -52,32 +55,121 @@ for explicit approval.
 The secondary is accepted only when all hold:
 
 - it adds at least `min_english_gain` Latin-script tokens (default 1);
-- it does not lose more than `max_telugu_token_loss` of the primary's pure
-  Telugu tokens (default 0.0);
+- it is non-empty and contains no Unicode replacement character;
+- it is not a decoding loop: its most frequent token covers at most
+  `max_dominant_token_ratio` of its tokens (default 0.5, checked from 4 tokens);
+- it is not a length explosion: at most `max_length_ratio` times the primary's
+  token count (default 2.0);
+- it loses no Telugu tokens beyond one per gained Latin token: each gained Latin
+  word may replace one Telugu-script loanword, and `max_telugu_token_loss`
+  (default 0.0) tolerates only further loss;
 - it keeps at least `min_secondary_telugu_ratio` Telugu characters among
   Telugu+Latin characters (default 0.5);
-- it is non-empty and contains no Unicode replacement character.
+- it retains at least `min_telugu_char_retention` of the primary's Telugu
+  character count (default 0.75).
 
 Otherwise the primary hypothesis is returned unchanged. Every decision records
 a reason in `diagnostics["hybrid"]`.
 
-## 4. Evaluation gates (provisional)
+### 3.1 Hallucination and regression guards
+
+The guards exist because a "more English" hypothesis is not automatically a
+better transcript. Each targets a concrete failure mode:
+
+| Failure mode | Guard | Rejection reason |
+|---|---|---|
+| Whisper/Paraformer decoding loops on short clips | dominant-token share | `secondary_repetition_loop` |
+| Secondary appends unrelated trailing text | length ratio vs primary | `secondary_too_long` |
+| Secondary collapses to Latin-only or near-empty Telugu | Telugu character ratio | `secondary_script_collapse`, `telugu_script_lost` |
+| Secondary keeps token count but truncates Telugu words | Telugu character retention | `telugu_char_loss` |
+| Secondary is broken text | replacement-character rejection | `secondary_replacement_chars` |
+
+`min_telugu_char_retention` is deliberately 0.75 rather than 1.0: replacing a
+native-script loanword with a Latin word legitimately removes Telugu
+characters, and a stricter value would block the enhancement's purpose. The
+guard only catches severe truncation, not expected substitution.
+
+For the same reason the Telugu-token rule allows **one** lost Telugu token per
+gained Latin token. A naive "never lose a Telugu token" rule was tested and
+rejected: it forbade exactly the intended fix, because a primary transcript
+`నేను ఆఫీస్ కి ...` has more Telugu tokens than the correct mixed-script output
+`నేను office కి ...`. Only loss beyond the gained-Latin allowance counts as
+unjustified.
+
+### 3.2 Inference cost
+
+`on_zero_latin` is a coverage-first policy, and its cost must be stated plainly:
+a genuinely Telugu-only utterance produces no Latin tokens, so the policy
+escalates on **essentially every Telugu-only utterance**. That set is also the
+set the ≤0.5 pp Telugu-only regression gate protects, so the Telugu-preservation
+guards carry the entire safety burden there.
+
+`HybridBackend` therefore records `utterances`, `escalations` and
+`escalation_rate` in `metadata()["hybrid"]["counters"]`. Evaluation must report
+the escalation rate alongside RTF; an escalation rate near 1.0 with RTF above
+the 1.5× envelope is a negative result for the policy, not a reason to relax
+the gate.
+
+## 4. Evaluation design (prepared, not executed)
+
+One Colab run compares three conditions on **identical inputs**:
+
+| Condition | Model(s) | Purpose |
+|---|---|---|
+| `baseline` | Model A only (`vasista22/whisper-telugu-small`) | Reference point; production behaviour |
+| `bilingual` | Svanita (or Dragonfly) only | Does a bilingual model alone solve it? |
+| `hybrid` | Model A first, bilingual second, `reconcile_hypotheses` decides | Does routing add anything over the best single model? |
+
+Svanita is the primary bilingual candidate and Dragonfly the fallback, because
+Svanita is the cheaper CPU decoder; Dragonfly is run only if Svanita is
+unavailable or fails to load.
+
+Two evaluation slices, both from public datasets (no private data leaves the
+local machine):
+
+- **Code-mixed slice** — IndicVoices Telugu rows whose reference contains Latin
+  tokens, sampled deterministically and capped. This is a *fresh* sample, not
+  the WP3 split, and it does not rerun the qualification scan.
+- **Telugu-only slice** — read Telugu speech (FLEURS `te_in` test), the same
+  family of data used for existing baseline evidence.
+
+### 4.1 Measurement limits on the code-mixed slice
+
+WP3 established that IndicVoices references write spoken English in **Telugu
+script**. English-token precision/recall against such a reference does not
+measure real code-switching: the reference cannot distinguish a correct Latin
+"documents" from a wrong Telugu-script rendering.
+
+The evaluation therefore reports:
+
+1. WER and CER against the unmodified reference — the primary comparable
+   number, using the repository's existing scoring conventions unchanged.
+2. English-token precision/recall computed **only over Latin tokens present in
+   the reference**, together with `n_english_ref_tokens`.
+3. Latin-token rate per condition, as a descriptive diagnostic only.
+
+The English-token gate is reported as **INCONCLUSIVE** when
+`n_english_ref_tokens` is below a pre-registered minimum (30). It is not
+reported as a pass, and it is not silently dropped.
+
+## 5. Evaluation gates (provisional)
 
 Before any held-out run, freeze the configuration and thresholds. On an
 authorized code-mixed development set:
 
-- English-token precision ≥ 90% and recall ≥ 25%;
-- code-mixed WER improves by ≥ 1.0 pp absolute over the primary baseline;
+- English-token precision ≥ 90% and recall ≥ 25%, or INCONCLUSIVE per §4.1;
+- code-mixed WER improves by ≥ 1.0 pp absolute over the baseline, or a clearly
+  reported negative result if it does not;
 - Telugu-only WER and CER regress by ≤ 0.5 pp absolute;
 - no script collapse or truncation increase;
-- real-time factor ≤ 1.5× the primary baseline and peak memory within the
-  agreed envelope;
+- real-time factor ≤ 1.5× baseline, escalation rate reported alongside it, and
+  peak memory within the agreed envelope;
 - deterministic outputs and passing focused tests.
 
 A negative result is reported as a negative result. Thresholds are not adjusted
 after seeing results.
 
-## 5. How to evaluate (authorized runs only)
+## 6. How to evaluate (authorized runs only)
 
 ```python
 from teluguspeech.asr import HybridBackend, build_backend_for_config
@@ -98,12 +190,14 @@ Use matched inputs and the existing scoring conventions. Do not upload private
 evaluation audio, references or predictions to cloud environments. Do not
 change production defaults.
 
-## 6. Limitations
+## 7. Limitations
 
 - Whole-hypothesis selection is conservative; it cannot recover an English word
   that the secondary model omits.
 - `on_zero_latin` cannot detect code-mixing when the primary emits at least one
-  Latin token; `always` costs a second inference pass.
+  Latin token, and it escalates on nearly all Telugu-only audio (§3.2).
 - No language identification model is used.
 - The layer is unvalidated on real mixed speech until the evaluation gate is
   approved and executed.
+- Published WER figures for both candidate models are vendor-reported and are
+  not independent evidence.
