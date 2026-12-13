@@ -116,58 +116,68 @@ One Colab run compares three conditions on **identical inputs**:
 
 | Condition | Model(s) | Purpose |
 |---|---|---|
-| `baseline` | Model A only (`vasista22/whisper-telugu-small`) | Reference point; production behaviour |
-| `bilingual` | Svanita (or Dragonfly) only | Does a bilingual model alone solve it? |
-| `hybrid` | Model A first, bilingual second, `reconcile_hypotheses` decides | Does routing add anything over the best single model? |
+| **C0** | Model A only (`vasista22/whisper-telugu-small`) | Reference point; production behaviour |
+| **C1** | Svanita (or Dragonfly) only | Does a bilingual model alone solve it? |
+| **C2** | Model A first, bilingual second, `reconcile_hypotheses` decides | Does routing add anything over the best single model? |
 
 Svanita is the primary bilingual candidate and Dragonfly the fallback, because
 Svanita is the cheaper CPU decoder; Dragonfly is run only if Svanita is
-unavailable or fails to load.
+unavailable or fails to load. CPU and GPU runs are measured separately: one
+device per run, results tagged with the device, and never compared across it.
 
-Two evaluation slices, both from public datasets (no private data leaves the
-local machine):
+### 4.1 No genuine mixed-script reference set exists for Telugu–English
 
-- **Code-mixed slice** — IndicVoices Telugu rows whose reference contains Latin
-  tokens, sampled deterministically and capped. This is a *fresh* sample, not
-  the WP3 split, and it does not rerun the qualification scan.
-- **Telugu-only slice** — read Telugu speech (FLEURS `te_in` test), the same
-  family of data used for existing baseline evidence.
+A metadata-only survey on 2026-12-13 found no public, licence-clear, audio-backed
+dataset with genuine Latin-script English inside Telugu reference transcripts:
 
-### 4.1 Measurement limits on the code-mixed slice
+| Source | Audio | Genuine Latin English in reference | Verdict |
+|---|---|---|---|
+| IndicVoices `telugu` | yes | no — English written in Telugu script | unsuitable |
+| Kathbath, indicvoices_r | yes | no — native script | unsuitable |
+| `eswardivi/Telugu_ASR_corpus` | yes | no — e.g. `సెప్టెంబర్`, `బ్యాంకు` | unsuitable |
+| `anishka/CodeSwitching-TE-EN` | no — CoNLL-U text only | yes | no audio |
+| `zenyn/Code-Switching-Test` | yes | no transcripts (preference labels) | unsuitable |
 
-WP3 established that IndicVoices references write spoken English in **Telugu
-script**. English-token precision/recall against such a reference does not
-measure real code-switching: the reference cannot distinguish a correct Latin
-"documents" from a wrong Telugu-script rendering.
+Consequently the **code-mixed WER gate and the English-token gate are reported
+as `NOT_EVALUATED`**, not as a pass and not as a failure. A Telugu-script
+reference must never be substituted for a mixed-script one.
 
-The evaluation therefore reports:
+What remains measurable, and is what the run measures: Telugu-only WER/CER
+regression on FLEURS `te_in`, RTF against the 1.5× gate, peak RSS, escalation
+rate, other-script leakage, empty hypotheses and determinism.
 
-1. WER and CER against the unmodified reference — the primary comparable
-   number, using the repository's existing scoring conventions unchanged.
-2. English-token precision/recall computed **only over Latin tokens present in
-   the reference**, together with `n_english_ref_tokens`.
+### 4.2 Measurement limits on the code-mixed slice
+
+If a genuine mixed-script source is later authorized, the code-mixed slice is
+scored as:
+
+1. WER and CER against the unmodified reference, using the repository's existing
+   scoring conventions unchanged.
+2. English-token precision/recall over Latin tokens in the reference, with
+   `n_english_ref_tokens` reported.
 3. Latin-token rate per condition, as a descriptive diagnostic only.
 
-The English-token gate is reported as **INCONCLUSIVE** when
-`n_english_ref_tokens` is below a pre-registered minimum (30). It is not
-reported as a pass, and it is not silently dropped.
+The slice is accepted only if `verify_cs_reference_source` confirms genuine
+mixed-script references (at least 40 utterances containing Latin tokens and at
+least 30 reference Latin tokens). Otherwise the stage fails closed and both
+data-dependent gates stay `NOT_EVALUATED`.
 
 ## 5. Evaluation gates (provisional)
 
-Before any held-out run, freeze the configuration and thresholds. On an
-authorized code-mixed development set:
+Before any held-out run, freeze the configuration and thresholds.
 
-- English-token precision ≥ 90% and recall ≥ 25%, or INCONCLUSIVE per §4.1;
-- code-mixed WER improves by ≥ 1.0 pp absolute over the baseline, or a clearly
-  reported negative result if it does not;
+- English-token precision ≥ 90% and recall ≥ 25% — or `NOT_EVALUATED` when no
+  genuine mixed-script reference exists;
+- code-mixed WER improves by ≥ 1.0 pp absolute over C0 — or `NOT_EVALUATED` for
+  the same reason;
 - Telugu-only WER and CER regress by ≤ 0.5 pp absolute;
-- no script collapse or truncation increase;
-- real-time factor ≤ 1.5× baseline, escalation rate reported alongside it, and
-  peak memory within the agreed envelope;
+- no script collapse, other-script leakage or truncation increase;
+- real-time factor ≤ 1.5× C0, measured per device, with the escalation rate
+  reported alongside it and peak RSS recorded;
 - deterministic outputs and passing focused tests.
 
 A negative result is reported as a negative result. Thresholds are not adjusted
-after seeing results.
+after seeing results, and `NOT_EVALUATED` is never reported as a pass.
 
 ## 6. How to evaluate (authorized runs only)
 
@@ -197,7 +207,9 @@ change production defaults.
 - `on_zero_latin` cannot detect code-mixing when the primary emits at least one
   Latin token, and it escalates on nearly all Telugu-only audio (§3.2).
 - No language identification model is used.
-- The layer is unvalidated on real mixed speech until the evaluation gate is
-  approved and executed.
+- The layer is unvalidated on real mixed speech.
 - Published WER figures for both candidate models are vendor-reported and are
   not independent evidence.
+- No public audio-backed Telugu–English mixed-script reference set is available,
+  so code-mixed WER and English-token precision/recall cannot currently be
+  measured at all (§4.1).
