@@ -220,7 +220,48 @@ The production ASR model is a pretrained Telugu Whisper checkpoint; TeluguSpeech
 
 ## Research and evaluation
 
-Completed research includes SLR66 and FLEURS audits, controlled decoding experiments, a LoRA pilot that did not meet the predefined 2 pp WER threshold, lexicon-based phonetic typing (top-1 14.04%, top-3 21.05%), standalone IndicXlit greedy inference (top-1 54.4%), and beam-search experiments (F6E.3 corrected batched beam: top-1 54.4%, top-3 71.9%, warm median 758.2 ms, p95 901.4 ms). Neural phonetic typing is deferred because quality and latency targets were not met. The synthetic benchmark is development-exposed, not blind; full held-out evaluation, official IndicXlit parity, independent ASR evaluation and interactive browser testing remain outstanding. Evaluation methodology and its limits are recorded in [`docs/evaluation_protocol.md`](docs/evaluation_protocol.md). Internal stage reports and decision logs are not part of this initial publication.
+The production configuration is the experimentally selected baseline: the pinned Telugu Whisper
+checkpoint, CPU float32 greedy inference, fixed contiguous ≤30 s segmentation, the existing
+translation path and no experimental enhancement enabled. Evaluation methodology and its limits are
+recorded in [`docs/evaluation_protocol.md`](docs/evaluation_protocol.md); scoring uses micro-averaged
+WER/CER with the documented normalization.
+
+**Independent Telugu short-form evaluation (Whisper baseline).** Development split (15 recordings):
+WER 28.6957 %, CER 17.5749 %. Observed held-out split (45 recordings): WER 31.6239 %, CER
+18.4595 %. These are reproduced from retained predictions; the held-out split has been observed and
+is not a fresh sealed test set. Results are not speaker-independent and are not a population claim.
+
+**Noise sensitivity (exploratory pilot).** 24 public FLEURS `te_in` recordings (23 speakers),
+96 transcriptions on a separate Colab GPU, paired clean and additive white Gaussian noise conditions:
+
+| Condition | WER | CER |
+|---|---:|---:|
+| N0 clean | 39.8664 % | 12.8851 % |
+| N15 dB | 43.2071 % | 17.5224 % |
+| N10 dB | 51.0022 % | 21.7622 % |
+| N5 dB | 57.0156 % | 29.6125 % |
+
+Degradation is monotonic across the tested conditions. This is exploratory evidence of baseline
+sensitivity in a separate GPU environment; it does **not** demonstrate improved noise robustness,
+natural-noise robustness, production latency, or population-level behaviour.
+
+**Experiments that did not improve production:**
+
+- **Transcript correction** — conservative formatting/repeated-span safety is retained; lexical
+  correction was rejected (zero lexical gain, worse WER/CER for non-zero configurations).
+- **Bilingual restoration** — no qualifying configuration; the production path remains a no-op.
+- **Hybrid code-switching recognition** — implemented and evaluated as a documented negative result;
+  the automatic hybrid is rejected and Whisper Telugu remains the default.
+- **Adaptive segmentation** — inconclusive and not integrated; fixed 30 s segmentation is retained.
+  Long recordings beyond a 30 s chunk are transcribed as contiguous segments, but very long or
+  edge-case recordings retain the documented truncation risk.
+- **Translation quality** — translation is functionally validated only. No BLEU/chrF++, human
+  adequacy ratings or native linguistic certification exist; script presence is not quality.
+
+Earlier research also covered SLR66 and FLEURS audits, controlled decoding comparisons, a LoRA pilot
+that did not meet its predefined improvement threshold, and deferred phonetic-typing experiments.
+No state-of-the-art, speaker-independent, fresh-final-set, adapted-segmentation or code-switching
+accuracy claim is made.
 
 ## Performance and resources
 
@@ -235,7 +276,14 @@ ruff check backend/src backend/tests
 cd frontend && npm run typecheck && npm run build
 ```
 
-Verified implementation state: run the commands below for current counts. Automated backend/frontend component tests, backend Ruff, strict TypeScript and the production build are used as validation gates. Independent accuracy evaluations and comprehensive manual browser verification remain outstanding.
+Verified implementation state (2026-12-14 final validation): **531** tracked backend tests passed,
+**93** frontend tests passed in 11 files, tracked-code Ruff clean, strict TypeScript clean, and the
+production Vite build succeeded. The local untracked research-notebook test modules are excluded
+from the release count because they require optional research dependencies. No CI workflows exist;
+these are local runs, not CI evidence. Automated backend/frontend component tests, backend Ruff,
+strict TypeScript and the production build are the validation gates. Independent accuracy
+evaluations exist for the baseline and are summarised above; interactive browser workflow validation
+(a real upload/click/translation pass) remains an owner acceptance item.
 
 ## Project structure
 
@@ -257,11 +305,11 @@ Inference is local; audio is uploaded to the local server and temporary files ar
 
 Frozen evaluation manifests and their reference files are retained locally and excluded from publication pending redistribution review. They can be regenerated with the scripts in `scripts/` using owner-acquired datasets.
 
-Limitations: limited Telugu-English code-switching accuracy — the automatic hybrid was evaluated as a documented negative result and is not enabled — no dedicated denoising model, whitespace normalization is not semantic correction, CPU latency, machine localization quality not independently certified, unavailable locales/script variants, deferred phonetic typing, independent held-out ASR evaluation outstanding, and comprehensive manual browser verification pending.
+Limitations: limited Telugu-English code-switching accuracy — the automatic hybrid was evaluated as a documented negative result and is not enabled — no dedicated denoising model, whitespace normalization is not semantic correction, CPU latency, machine localization quality not independently certified, unavailable locales/script variants, deferred phonetic typing, observed rather than fresh held-out ASR evaluation, unvalidated translation quality, exploratory-only noise sensitivity, and interactive browser workflow verification pending owner acceptance.
 
 ## Future work
 
-Potential future directions (not implemented): independent held-out ASR evaluation, interactive browser workflow validation, UI/responsive/RTL polish, expanded native-reviewed localization, safe font provisioning for Ol Chiki, and a separately approved phonetic-typing compatibility experiment.
+Potential future directions (not implemented): a fresh sealed evaluation set, interactive browser workflow validation, UI/responsive/RTL polish, expanded native-reviewed localization, safe font provisioning for Ol Chiki, and a separately approved phonetic-typing compatibility experiment.
 
 ## Documentation
 

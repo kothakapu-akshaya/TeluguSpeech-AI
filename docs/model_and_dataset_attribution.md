@@ -10,7 +10,7 @@ This document records observed provenance and licensing obligations. It is not l
 | IndicXlit v1.0 checkpoint | Deferred phonetic research | AI4Bharat IndicXlit, MIT code and models; release v1.0 | Acquired for research only; no production component |
 | Aksharantar Telugu subset | Lexicon phonetic research | AI4Bharat Aksharantar; CC-BY for manually collected data, CC0 for mined/existing sources | Do not redistribute raw data without honoring per-source terms |
 | SLR66 | ASR evaluation | CC BY-SA 4.0; attribution and ShareAlike obligations | Manifests are publishable; audio and references are excluded |
-| Google FLEURS | Evaluation subset | CC BY 4.0 per dataset card | Audio and references are excluded from the repository |
+| Google FLEURS | Evaluation subset and noise pilot | CC BY 4.0 per dataset card; `te_in` test revision `70bb2e84…` | Audio and references are excluded from the repository; the 24-recording exploratory noise pilot is aggregate-only |
 | Common Voice | Acquisition documentation only | CC0-1.0 plus platform restrictions against re-hosting | No dataset redistributed |
 | Microsoft Speech Corpus | Acquisition documentation only | Research-only, non-commercial with attribution | Not used in production |
 | Transformers, PyTorch, safetensors, Starlette, Uvicorn, React, Vite, TypeScript | Runtime/build dependencies | Their respective upstream open-source licenses | Follow each package's license |

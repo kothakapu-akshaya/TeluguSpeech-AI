@@ -122,7 +122,7 @@
     "run_decoding_comparison.py": "8448d81bb832ed3e259aff320347c621e781cd3b4fab9926df6ff55a5d7cb091",
     "stage_e_run.log": "5bfff5562457c75e0be39a211f79a42e88fe7c2efe8a9d7bd59d7673be746b12"
   },
-  "external_artifact_location": "private experiment directory outside the repository (~/TeluguSpeech-Experiments/stage_e/); audio, references, raw transcripts, logs and weights are not copied into the repository",
+  "external_artifact_location": "private experiment workspace outside the repository; audio, references, raw transcripts, logs and weights are not copied into the repository",
   "limitations": [
     "eight development recordings from one speaker; no statistical significance or generalization",
     "reference sentences subject to owner confirmation of exact match to recordings",

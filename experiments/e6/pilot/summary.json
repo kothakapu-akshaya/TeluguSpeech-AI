@@ -100,6 +100,6 @@
     "selection_record.json": "d15f3a2867fbf743357601ede4873db828e893ec6fb802cffa8e69b20a5dcc58",
     "executed_notebook": "e54f5772c083909d369134c8ca40ae141fd038913de784d8d0b4eee21c2733de"
   },
-  "notes": "Repository-safe summary: aggregate metrics, configuration, environment versions and artifact checksums only. No raw transcripts, individual predictions, model weights, audio, or private archives are included. Full artifacts remain outside the repository under ~/TeluguSpeech-Experiments/e6/pilot/.",
+  "notes": "Repository-safe summary: aggregate metrics, configuration, environment versions and artifact checksums only. No raw transcripts, individual predictions, model weights, audio, or private archives are included. Full artifacts remain in the private experiment workspace outside the repository.",
   "licensing": "CC BY-SA 4.0 (SLR66). Attribution required. Adapter redistribution is deferred pending licensing clarification."
 }
