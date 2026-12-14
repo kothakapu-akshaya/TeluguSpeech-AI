@@ -240,6 +240,10 @@ loaded. Roll back by unsetting the variable and restarting the process. The
 adapter path, mode and verified base pin appear in backend metadata and
 diagnostics; the production application does not read this variable.
 
+The adapter path is experimental research infrastructure. No adapter was
+validated for this project, no production configuration enables one, and the
+evaluated code-switching experiment does not depend on it.
+
 ## Scope
 
 This interface supports controlled research evaluation. It does not change the
