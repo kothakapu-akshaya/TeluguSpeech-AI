@@ -278,12 +278,15 @@ cd frontend && npm run typecheck && npm run build
 
 Verified implementation state (2026-12-14 final validation): **531** tracked backend tests passed,
 **93** frontend tests passed in 11 files, tracked-code Ruff clean, strict TypeScript clean, and the
-production Vite build succeeded. The local untracked research-notebook test modules are excluded
-from the release count because they require optional research dependencies. No CI workflows exist;
+production Vite build succeeded. The private WP3/WP4 research-notebook test modules (kept outside the
+published repository) are excluded from the release count because they require optional research
+dependencies. No CI workflows exist;
 these are local runs, not CI evidence. Automated backend/frontend component tests, backend Ruff,
 strict TypeScript and the production build are the validation gates. Independent accuracy
-evaluations exist for the baseline and are summarised above; interactive browser workflow validation
-(a real upload/click/translation pass) remains an owner acceptance item.
+evaluations exist for the baseline and are summarised above. Manual browser acceptance was recorded
+by the owner at **20 of 22 checks**; the two remaining checks (distinct original/normalized views and
+stale-translation marking after an edit) were accepted through implementation inspection and
+automated tests rather than a live interactive pass. Native IME live composition remains unverified.
 
 ## Project structure
 
@@ -303,13 +306,13 @@ Generated caches, virtual environments, `node_modules`, build output and externa
 
 Inference is local; audio is uploaded to the local server and temporary files are removed. Limits bound uploads, duration and translation bodies. FFmpeg/FFprobe use argv lists, translation uses `create_subprocess_exec` with sanitized environments, and the worker verifies pinned artifacts against a historical trusted inventory. This is not OS-level network isolation. `npm audit` and OSV API queries have been performed; advisory details and unresolved owner risk acceptance are recorded in [`docs/security.md`](docs/security.md). No claim of vulnerability-free dependencies is made.
 
-Frozen evaluation manifests and their reference files are retained locally and excluded from publication pending redistribution review. They can be regenerated with the scripts in `scripts/` using owner-acquired datasets.
+Frozen evaluation manifests and their reference files are retained in owner-managed local storage and excluded from publication pending redistribution review. They can be regenerated with the scripts in `scripts/` using owner-acquired datasets.
 
-Limitations: limited Telugu-English code-switching accuracy — the automatic hybrid was evaluated as a documented negative result and is not enabled — no dedicated denoising model, whitespace normalization is not semantic correction, CPU latency, machine localization quality not independently certified, unavailable locales/script variants, deferred phonetic typing, observed rather than fresh held-out ASR evaluation, unvalidated translation quality, exploratory-only noise sensitivity, and interactive browser workflow verification pending owner acceptance.
+Limitations: limited Telugu-English code-switching accuracy — the automatic hybrid was evaluated as a documented negative result and is not enabled — no dedicated denoising model, whitespace normalization is not semantic correction, CPU latency, machine localization quality not independently certified, unavailable locales/script variants, deferred phonetic typing, observed rather than fresh held-out ASR evaluation, unvalidated translation quality, exploratory-only noise sensitivity, and unverified live interactive browser/IME behavior (manual acceptance 20/22; two checks accepted via source inspection and automated tests; native IME live composition unverified).
 
 ## Future work
 
-Potential future directions (not implemented): a fresh sealed evaluation set, interactive browser workflow validation, UI/responsive/RTL polish, expanded native-reviewed localization, safe font provisioning for Ol Chiki, and a separately approved phonetic-typing compatibility experiment.
+Potential future directions (not implemented): a fresh sealed evaluation set, automated interactive browser end-to-end checks, UI/responsive/RTL polish, expanded native-reviewed localization, safe font provisioning for Ol Chiki, and a separately approved phonetic-typing compatibility experiment.
 
 ## Documentation
 
