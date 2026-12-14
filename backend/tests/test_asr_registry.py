@@ -76,3 +76,12 @@ def test_unknown_family_is_rejected_by_config():
 
     with pytest.raises(ConfigError, match="backend family"):
         _backend_cfg("bogus")
+
+
+def test_hybrid_family_is_rejected_by_config():
+    # The experimental hybrid is runner-constructed only: configuration must
+    # never be able to select it and change default application behaviour.
+    from teluguspeech.config import ConfigError
+
+    with pytest.raises(ConfigError, match="backend family"):
+        _backend_cfg("hybrid")
