@@ -2,11 +2,11 @@
 
 ## Publication scope
 
-Frozen evaluation manifests and reference transcripts are retained locally and
-excluded from this publication pending redistribution review. Commands below
-that reference `data/manifests/*.jsonl` require owner-supplied local copies;
-they document the verified methodology but cannot be reproduced from the
-published repository alone.
+Frozen evaluation manifests and reference transcripts are retained in owner-managed
+local evidence storage and excluded from this publication pending redistribution
+review. Commands below that reference `data/manifests/*.jsonl` require
+owner-supplied local copies placed there; they document the verified methodology
+but cannot be reproduced from the published repository alone.
 
 ## Host and environment
 
@@ -78,7 +78,7 @@ This is the same recipe verified in Stage 2A.
 
 ## Artifacts and hashes
 
-Repository files:
+Local evaluation artifacts (owner-supplied, Git-ignored, not published):
 
 | File | SHA-256 |
 |---|---|
@@ -211,10 +211,10 @@ git status --short
 
 Final validation on 2026-12-14 recorded **531** tracked backend tests passing, **93** frontend
 tests passing in 11 files, tracked-code Ruff clean, `tsc --noEmit` clean, `vite build` successful,
-and `git diff --check` clean. The untracked research-notebook test modules under
-`backend/tests/test_wp3_*` and `test_wp4_*` were excluded from the release count because they
-require optional research dependencies (for example `pyarrow`) that are not part of the application.
-No CI workflows exist; these are local validation results.
+and `git diff --check` clean. The private WP3/WP4 research test modules (kept outside the
+repository in owner-managed private research storage) were excluded from the release count because
+they require optional research dependencies (for example `pyarrow`) that are not part of the
+application. No CI workflows exist; these are local validation results.
 
 ### 7. Stage 3 correction and comparison
 
