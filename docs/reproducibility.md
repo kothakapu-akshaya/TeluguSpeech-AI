@@ -209,6 +209,13 @@ git diff --check
 git status --short
 ```
 
+Final validation on 2026-12-14 recorded **531** tracked backend tests passing, **93** frontend
+tests passing in 11 files, tracked-code Ruff clean, `tsc --noEmit` clean, `vite build` successful,
+and `git diff --check` clean. The untracked research-notebook test modules under
+`backend/tests/test_wp3_*` and `test_wp4_*` were excluded from the release count because they
+require optional research dependencies (for example `pyarrow`) that are not part of the application.
+No CI workflows exist; these are local validation results.
+
 ### 7. Stage 3 correction and comparison
 
 These commands read the Stage 2B predictions but write only to the Stage 3
