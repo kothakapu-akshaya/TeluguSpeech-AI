@@ -48,6 +48,7 @@ class WhisperResearchBackend:
         self._prompt_ids: list[int] = []
         self._forced_ids: list[list[int]] = []
         self.artifact: VerifiedArtifact | None = None
+        self.adapter_info: dict[str, Any] = {"adapter": None, "mode": "default"}
         self.processor_load_s = 0.0
         self.model_load_s = 0.0
 
@@ -151,6 +152,15 @@ class WhisperResearchBackend:
         prompt = [decoder_start] if decoder_start is not None else []
         self._prompt_ids = prompt + [int(tok) for _, tok in forced]
 
+        # Opt-in only: no adapter is loaded unless the environment variable is
+        # set. The adapter manifest and weight hash are verified first.
+        from teluguspeech.asr.adapter import AdapterError, apply_configured_adapter
+
+        try:
+            apply_configured_adapter(self)
+        except AdapterError as exc:
+            raise ASRError(f"adapter integration failed: {exc}") from exc
+
     def transcribe(self, samples: np.ndarray, sample_rate: int) -> TranscriptionResult:
         if self._model is None:
             raise ASRError("model is not loaded; call WhisperResearchBackend.load()")
@@ -231,6 +241,7 @@ class WhisperResearchBackend:
             "model_load_s": round(self.model_load_s, 3),
             "sample_rate": self.required_sample_rate,
             "input_window_s": self.input_window_s,
+            "adapter": dict(self.adapter_info),
         }
 
     def diagnostics(self) -> dict[str, Any]:

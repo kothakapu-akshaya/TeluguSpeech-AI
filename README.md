@@ -31,7 +31,7 @@ Implemented:
 - 17 unique interface locales with 86 canonical localization keys; RTL support for Urdu and Arabic-script Kashmiri.
 - Light, dark and system theme handling; independent persisted preferences for interface language and theme.
 
-Not implemented: neural phonetic typing, candidate suggestion component, transliteration API, external inference services, reliable Telugu-English code-switching, or a noise-removal model.
+Not implemented: neural phonetic typing, candidate suggestion component, transliteration API, external inference services, reliable Telugu-English code-switching, or a noise-removal model. An opt-in code-switching hybrid was implemented and evaluated but **rejected** on the development protocol; Whisper Telugu remains the default ([results](docs/code_switching.md)).
 
 ## Technology stack
 
@@ -257,7 +257,7 @@ Inference is local; audio is uploaded to the local server and temporary files ar
 
 Frozen evaluation manifests and their reference files are retained locally and excluded from publication pending redistribution review. They can be regenerated with the scripts in `scripts/` using owner-acquired datasets.
 
-Limitations: limited Telugu-English code-switching accuracy, no dedicated denoising model, whitespace normalization is not semantic correction, CPU latency, machine localization quality not independently certified, unavailable locales/script variants, deferred phonetic typing, independent ASR evaluation outstanding, and comprehensive manual browser verification pending.
+Limitations: limited Telugu-English code-switching accuracy — the automatic hybrid was evaluated as a documented negative result and is not enabled — no dedicated denoising model, whitespace normalization is not semantic correction, CPU latency, machine localization quality not independently certified, unavailable locales/script variants, deferred phonetic typing, independent held-out ASR evaluation outstanding, and comprehensive manual browser verification pending.
 
 ## Future work
 
@@ -273,6 +273,7 @@ Potential future directions (not implemented): independent held-out ASR evaluati
 - [Troubleshooting](docs/troubleshooting.md) — setup and runtime diagnostics
 - [Model and dataset attribution](docs/model_and_dataset_attribution.md) — upstream licenses and redistribution notes
 - [Bilingual transcript restoration](docs/bilingual_restoration.md) — opt-in, research-only native-to-Latin loanword restoration and its safety gates
+- [Code-switching hybrid recognition](docs/code_switching.md) — opt-in script-aware reconciliation: design, evaluated negative result, corrected baseline and limitations
 
 Internal implementation plans, progress logs, research decisions, individual stage reports and proposals are intentionally excluded from this initial publication; essential methodology, results, limitations and security disclosures are retained in the documents above and in this README.
 
